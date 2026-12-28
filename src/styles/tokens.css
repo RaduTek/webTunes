@@ -96,6 +96,15 @@
     --wt-table-header-sorted-bg: linear-gradient(180deg, #dfe9f7 0%, #c6d9f1 50%, #b7ceec 100%);
     --wt-table-header-border: #b8b8b8;
 
+    /* Context menu (late Aqua) */
+    --wt-menu-bg: rgba(255, 255, 255, 0.95);
+    --wt-menu-text: #000000;
+    --wt-menu-disabled-text: #9a9a9a;
+    --wt-menu-separator: #e0e0e0;
+    --wt-menu-highlight-bg: linear-gradient(180deg, #6a86f5 0%, #2356ea 100%);
+    --wt-menu-highlight-border: #4a6ce8;
+    --wt-menu-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 5px 16px rgba(0, 0, 0, 0.36);
+
     /* Focus */
     --wt-focus-ring: 0 0 0 2px rgba(56, 117, 215, 0.45);
 }

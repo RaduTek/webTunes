@@ -4,11 +4,15 @@ import {
     useMemo,
     useRef,
     useState,
+    type MouseEvent as ReactMouseEvent,
     type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { Link } from 'react-router-dom';
 import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { PlayingSpeakerIcon } from '@/components/icons/ViewIcons';
+import { useContextMenu } from '@/components/menu/ContextMenu';
+import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
+import { useTrackMenuItems } from '@/components/menu/useTrackMenuItems';
 import { usePlayer } from '@/state/PlayerContext';
 import type { Track } from '@/types/media';
 import type { SortDirection, SortField } from '@/types/source';
@@ -84,6 +88,9 @@ export function TrackTable({
     onSelectTrack,
 }: TrackTableProps) {
     const { currentTrack, state, playTrack } = usePlayer();
+    const openContextMenu = useContextMenu();
+    const trackMenuItems = useTrackMenuItems();
+    const albumMenuItems = useAlbumMenuItems();
     const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
     const [sortField, setSortField] = useState<SortField>(
         showTrackNumber ? 'trackNumber' : albumArtList ? 'album' : 'artist',
@@ -287,6 +294,15 @@ export function TrackTable({
             aria-label={`Resize ${label} column`}
         />
     );
+
+    const handleContextMenu = (track: Track, event: ReactMouseEvent) => {
+        setSelectedTrackId(track.id);
+        onSelectTrack?.(track);
+        openContextMenu(
+            event,
+            trackMenuItems(track, () => playTrack(track, sortedTracks)),
+        );
+    };
 
     const renderTrackCells = (track: Track, isPlayingTrack: boolean) => (
         <>
@@ -534,6 +550,7 @@ export function TrackTable({
                                                 setSelectedTrackId(track.id);
                                                 onSelectTrack?.(track);
                                             }}
+                                            onContextMenu={(e) => handleContextMenu(track, e)}
                                             onDoubleClick={() => {
                                                 setSelectedTrackId(track.id);
                                                 onSelectTrack?.(track);
@@ -544,6 +561,15 @@ export function TrackTable({
                                                 <td
                                                     rowSpan={group.tracks.length + 1}
                                                     className={styles.artworkCell}
+                                                    onContextMenu={(event) =>
+                                                        openContextMenu(
+                                                            event,
+                                                            albumMenuItems(
+                                                                group.albumId,
+                                                                group.tracks,
+                                                            ),
+                                                        )
+                                                    }
                                                 >
                                                     <div className={styles.artworkCard}>
                                                         <div
@@ -634,6 +660,7 @@ export function TrackTable({
                                             setSelectedTrackId(track.id);
                                             onSelectTrack?.(track);
                                         }}
+                                        onContextMenu={(e) => handleContextMenu(track, e)}
                                         onDoubleClick={() => {
                                             setSelectedTrackId(track.id);
                                             onSelectTrack?.(track);

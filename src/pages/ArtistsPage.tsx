@@ -4,6 +4,8 @@ import { PlayIcon } from '@/components/icons/TransportIcons';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { ListPane } from '@/components/library/ListPane';
 import { TrackTable } from '@/components/library/TrackTable';
+import { useContextMenu } from '@/components/menu/ContextMenu';
+import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
@@ -16,6 +18,8 @@ export function ArtistsPage() {
     const navigate = useNavigate();
     const { provider, searchQuery, setStatusSummary } = useSource();
     const { playTrack } = usePlayer();
+    const openContextMenu = useContextMenu();
+    const albumMenuItems = useAlbumMenuItems();
     const { viewMode } = useViewMode();
 
     const [artists, setArtists] = useState<Artist[]>([]);
@@ -153,6 +157,9 @@ export function ArtistsPage() {
                                         key={album.id}
                                         to={`/music/albums/${encodeURIComponent(album.id)}`}
                                         className={styles.albumChip}
+                                        onContextMenu={(event) =>
+                                            openContextMenu(event, albumMenuItems(album.id))
+                                        }
                                     >
                                         {album.artworkUrl && (
                                             <img

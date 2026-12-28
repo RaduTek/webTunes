@@ -1,4 +1,5 @@
 import {
+    type MouseEvent as ReactMouseEvent,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -9,6 +10,9 @@ import {
     type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { Album, Track } from '@/types/media';
+import { useContextMenu } from '@/components/menu/ContextMenu';
+import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
+import { useTrackMenuItems } from '@/components/menu/useTrackMenuItems';
 import { formatDuration } from '@/utils/format';
 import {
     COVERFLOW_DRAG_THRESHOLD,
@@ -71,6 +75,11 @@ export function CoverFlow({
     onPlayTrack,
     onOpenAlbum,
 }: CoverFlowProps) {
+    const openContextMenu = useContextMenu();
+    const trackMenuItems = useTrackMenuItems();
+    const albumMenuItems = useAlbumMenuItems();
+    const openAlbumMenu = (event: ReactMouseEvent, album: Album) =>
+        openContextMenu(event, albumMenuItems(album.id, tracksByAlbumId.get(album.id)));
     const rootRef = useRef<HTMLDivElement | null>(null);
     const stageRef = useRef<HTMLDivElement | null>(null);
     const trackRef = useRef<HTMLDivElement | null>(null);
@@ -850,6 +859,7 @@ export function CoverFlow({
                                 className={styles.cover}
                                 data-cover-index={index}
                                 onDoubleClick={() => onPlayAlbum?.(album)}
+                                onContextMenu={(event) => openAlbumMenu(event, album)}
                                 title={`${album.title} — ${album.artist}`}
                             >
                                 {hasArt ? (
@@ -911,6 +921,7 @@ export function CoverFlow({
                             type="button"
                             className={styles.cardBar}
                             onClick={() => onOpenAlbum?.(flippedAlbum)}
+                            onContextMenu={(event) => openAlbumMenu(event, flippedAlbum)}
                             title={`Open ${flippedAlbum.title}`}
                         >
                             <span className={styles.cardBarText}>
@@ -939,6 +950,14 @@ export function CoverFlow({
                                                 type="button"
                                                 className={`${styles.cardTrackBtn} ${isPlaying ? styles.cardTrackPlaying : ''}`}
                                                 onClick={() => onPlayTrack?.(track, flippedTracks)}
+                                                onContextMenu={(event) =>
+                                                    openContextMenu(
+                                                        event,
+                                                        trackMenuItems(track, () =>
+                                                            onPlayTrack?.(track, flippedTracks),
+                                                        ),
+                                                    )
+                                                }
                                             >
                                                 <span className={styles.cardTrackNum}>
                                                     {track.trackNumber > 0

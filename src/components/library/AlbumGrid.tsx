@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { PlayIcon } from '@/components/icons/TransportIcons';
+import { useContextMenu } from '@/components/menu/ContextMenu';
+import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import type { Album } from '@/types/media';
 import styles from './AlbumGrid.module.css';
 
@@ -15,6 +17,9 @@ export function AlbumGrid({
     onQuickPlay,
     emptyMessage = 'No albums found.',
 }: AlbumGridProps) {
+    const openContextMenu = useContextMenu();
+    const albumMenuItems = useAlbumMenuItems();
+
     if (albums.length === 0) {
         return <div className={styles.emptyState}>{emptyMessage}</div>;
     }
@@ -23,7 +28,11 @@ export function AlbumGrid({
         <div className={styles.gridWrap}>
             <div className={styles.grid}>
                 {albums.map((album) => (
-                    <article key={album.id} className={styles.card}>
+                    <article
+                        key={album.id}
+                        className={styles.card}
+                        onContextMenu={(event) => openContextMenu(event, albumMenuItems(album.id))}
+                    >
                         <div className={styles.coverBox}>
                             <Link
                                 to={`/music/albums/${encodeURIComponent(album.id)}`}

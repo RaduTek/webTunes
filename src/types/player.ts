@@ -7,6 +7,8 @@ export type ThemeId = 'itunes-10';
 export interface PlayerState {
     queue: Track[];
     currentIndex: number;
+    /** Bumped on every (re)start, so that a repeated track is played again. */
+    playId: number;
     isPlaying: boolean;
     isLoading: boolean;
     currentTime: number;

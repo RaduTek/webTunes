@@ -4,6 +4,8 @@ import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { PlayIcon } from '@/components/icons/TransportIcons';
 import { ChevronLeftIcon } from '@/components/icons/ViewIcons';
 import { TrackTable } from '@/components/library/TrackTable';
+import { useContextMenu } from '@/components/menu/ContextMenu';
+import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import type { Album, Track } from '@/types/media';
@@ -14,6 +16,8 @@ export function AlbumDetailPage() {
     const { albumId } = useParams<{ albumId: string }>();
     const { provider, setStatusSummary } = useSource();
     const { playTrack } = usePlayer();
+    const openContextMenu = useContextMenu();
+    const albumMenuItems = useAlbumMenuItems();
     const [album, setAlbum] = useState<Album | null>(null);
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loading, setLoading] = useState(true);
@@ -72,7 +76,12 @@ export function AlbumDetailPage() {
                     <span>Albums</span>
                 </Link>
 
-                <div className={styles.hero}>
+                <div
+                    className={styles.hero}
+                    onContextMenu={(event) =>
+                        openContextMenu(event, albumMenuItems(album.id, tracks))
+                    }
+                >
                     <div className={styles.coverWrap}>
                         {album.artworkUrl ? (
                             <img

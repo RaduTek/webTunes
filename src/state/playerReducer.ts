@@ -4,6 +4,7 @@ import type { PlayerState, RepeatMode } from '@/types/player';
 export const INITIAL_PLAYER_STATE: PlayerState = {
     queue: [],
     currentIndex: -1,
+    playId: 0,
     isPlaying: false,
     isLoading: false,
     currentTime: 0,
@@ -19,6 +20,10 @@ export const INITIAL_PLAYER_STATE: PlayerState = {
 export type PlayerAction =
     | { type: 'PLAY_QUEUE'; queue: Track[]; startIndex: number; random?: () => number }
     | { type: 'PLAY_INDEX'; index: number }
+    | { type: 'PLAY_NEXT'; tracks: Track[] }
+    | { type: 'ADD_TO_QUEUE'; tracks: Track[] }
+    | { type: 'MOVE_NEXT'; index: number }
+    | { type: 'REMOVE_FROM_QUEUE'; index: number }
     | { type: 'SET_PLAYING'; isPlaying: boolean }
     | { type: 'SET_LOADING'; isLoading: boolean }
     | { type: 'SET_TIME'; currentTime: number }
@@ -65,6 +70,99 @@ function unshuffleQueue(queue: Track[], currentIndex: number, shuffleOrder: numb
     return { queue: restored, currentIndex: shuffleOrder[currentIndex], shuffleOrder: null };
 }
 
+/**
+ * Puts tracks at `index` in the queue. While shuffled, `originalIndex` is where they land
+ * once the previous order is restored. Tracks added to an empty queue are loaded, not played.
+ */
+function insertTracks(
+    state: PlayerState,
+    tracks: Track[],
+    index: number,
+    originalIndex: number,
+): PlayerState {
+    if (tracks.length === 0) {
+        return state;
+    }
+    if (state.currentIndex < 0) {
+        return {
+            ...state,
+            queue: tracks,
+            currentIndex: 0,
+            shuffleOrder: state.shuffle ? tracks.map((_, i) => i) : null,
+            isPlaying: false,
+            isLoading: true,
+            currentTime: 0,
+            duration: tracks[0].durationSeconds,
+            error: null,
+        };
+    }
+    const queue = [...state.queue];
+    queue.splice(index, 0, ...tracks);
+    let shuffleOrder = state.shuffleOrder;
+    if (shuffleOrder) {
+        shuffleOrder = shuffleOrder.map((i) => (i >= originalIndex ? i + tracks.length : i));
+        shuffleOrder.splice(index, 0, ...tracks.map((_, i) => originalIndex + i));
+    }
+    return {
+        ...state,
+        queue,
+        shuffleOrder,
+        currentIndex:
+            index <= state.currentIndex ? state.currentIndex + tracks.length : state.currentIndex,
+    };
+}
+
+function insertNext(state: PlayerState, tracks: Track[]): PlayerState {
+    const originalIndex = (state.shuffleOrder?.[state.currentIndex] ?? state.currentIndex) + 1;
+    return insertTracks(state, tracks, state.currentIndex + 1, originalIndex);
+}
+
+/** Takes the entry at `index` out of the queue, leaving playback state to the caller. */
+function withoutEntry(state: PlayerState, index: number): PlayerState {
+    const removed = state.shuffleOrder?.[index];
+    return {
+        ...state,
+        queue: state.queue.filter((_, i) => i !== index),
+        shuffleOrder:
+            state.shuffleOrder &&
+            state.shuffleOrder.filter((_, i) => i !== index).map((i) => (i > removed! ? i - 1 : i)),
+        currentIndex: index < state.currentIndex ? state.currentIndex - 1 : state.currentIndex,
+    };
+}
+
+function removeFromQueue(state: PlayerState, index: number): PlayerState {
+    if (!state.queue[index]) {
+        return state;
+    }
+    const next = withoutEntry(state, index);
+    if (index !== state.currentIndex) {
+        return next;
+    }
+
+    // The current track was removed: carry on with whatever took its place
+    const reset = { ...next, currentTime: 0, error: null };
+    if (next.queue.length === 0) {
+        return {
+            ...reset,
+            currentIndex: -1,
+            shuffleOrder: null,
+            isPlaying: false,
+            isLoading: false,
+            duration: 0,
+        };
+    }
+    const pastEnd = index >= next.queue.length;
+    const currentIndex = !pastEnd ? index : state.repeat === 'all' ? 0 : index - 1;
+    return {
+        ...reset,
+        currentIndex,
+        playId: state.playId + 1,
+        isPlaying: state.isPlaying && (!pastEnd || state.repeat === 'all'),
+        isLoading: true,
+        duration: next.queue[currentIndex].durationSeconds,
+    };
+}
+
 export function pickNextIndex(
     state: PlayerState,
     autoAdvance = false,
@@ -103,6 +201,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
             return {
                 ...state,
                 ...order,
+                playId: state.playId + 1,
                 isPlaying: true,
                 isLoading: true,
                 currentTime: 0,
@@ -116,18 +215,30 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
             if (!target) {
                 return state;
             }
-            const current = state.queue[state.currentIndex];
             return {
                 ...state,
                 currentIndex: action.index,
+                playId: state.playId + 1,
                 isPlaying: true,
-                // The audio source is only reloaded, and loading cleared, for a different track
-                isLoading: target.id !== current?.id || target.sourceId !== current.sourceId,
+                isLoading: true,
                 currentTime: 0,
                 duration: target.durationSeconds,
                 error: null,
             };
         }
+        case 'PLAY_NEXT':
+            return insertNext(state, action.tracks);
+        case 'ADD_TO_QUEUE':
+            return insertTracks(state, action.tracks, state.queue.length, state.queue.length);
+        case 'MOVE_NEXT': {
+            const track = state.queue[action.index];
+            if (!track || action.index === state.currentIndex) {
+                return state;
+            }
+            return insertNext(withoutEntry(state, action.index), [track]);
+        }
+        case 'REMOVE_FROM_QUEUE':
+            return removeFromQueue(state, action.index);
         case 'SET_PLAYING':
             return { ...state, isPlaying: action.isPlaying };
         case 'SET_LOADING':
@@ -183,8 +294,9 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
             return {
                 ...state,
                 currentIndex: nextIndex,
+                playId: state.playId + 1,
                 isPlaying: true,
-                isLoading: nextIndex !== state.currentIndex,
+                isLoading: true,
                 currentTime: 0,
                 duration: nextTrack.durationSeconds,
                 error: null,
@@ -207,8 +319,9 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
             return {
                 ...state,
                 currentIndex: prevIndex,
+                playId: state.playId + 1,
                 isPlaying: true,
-                isLoading: prevIndex !== state.currentIndex,
+                isLoading: true,
                 currentTime: 0,
                 duration: prevTrack.durationSeconds,
                 error: null,

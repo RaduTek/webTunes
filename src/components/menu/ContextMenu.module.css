@@ -1,0 +1,46 @@
+/* Late Aqua (Snow Leopard) menu: translucent white, rounded, with a glossy blue highlight */
+
+.menu {
+    position: fixed;
+    z-index: 1000;
+    min-width: 172px;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    background: var(--wt-menu-bg);
+    backdrop-filter: blur(8px);
+    border-radius: 5px;
+    box-shadow: var(--wt-menu-shadow);
+    color: var(--wt-menu-text);
+    font-family: var(--wt-font-ui);
+    font-size: var(--wt-font-size-lg);
+    cursor: default;
+    user-select: none;
+    outline: none;
+}
+
+.item {
+    height: 19px;
+    padding: 0 21px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    border-top: 1px solid transparent;
+    border-bottom: 1px solid transparent;
+}
+
+.item[aria-disabled='true'] {
+    color: var(--wt-menu-disabled-text);
+}
+
+.active {
+    background: var(--wt-menu-highlight-bg);
+    border-top-color: var(--wt-menu-highlight-border);
+    color: #ffffff;
+}
+
+.separator {
+    height: 1px;
+    margin: 5px 1px;
+    background: var(--wt-menu-separator);
+}

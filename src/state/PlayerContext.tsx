@@ -19,6 +19,12 @@ interface PlayerContextValue {
     currentTrack: Track | null;
     playTrack: (track: Track, queue?: Track[]) => void;
     playQueueIndex: (index: number) => void;
+    /** Queues tracks to follow the current one. */
+    queueNext: (tracks: Track[]) => void;
+    addToQueue: (tracks: Track[]) => void;
+    /** Moves a queued entry to follow the current one. */
+    moveToNext: (index: number) => void;
+    removeFromQueue: (index: number) => void;
     togglePlayPause: () => void;
     playNext: () => void;
     playPrevious: () => void;
@@ -41,6 +47,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }));
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const loadedTrackKeyRef = useRef<string | null>(null);
+    const loadedPlayIdRef = useRef(0);
     const blobUrlRef = useRef<string | null>(null);
     const fetchAbortRef = useRef<AbortController | null>(null);
     const usedAuthFallbackRef = useRef(false);
@@ -83,7 +90,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
 
         const trackKey = `${currentTrack.sourceId}:${currentTrack.id}`;
-        if (loadedTrackKeyRef.current !== trackKey) {
+        const isNewPlay = loadedPlayIdRef.current !== state.playId;
+        loadedPlayIdRef.current = state.playId;
+        // A new play of the loaded track only rewinds it, unless it had failed to load
+        if (loadedTrackKeyRef.current !== trackKey || (isNewPlay && audio.error)) {
             fetchAbortRef.current?.abort();
             fetchAbortRef.current = null;
             revokeActiveBlobUrl();
@@ -102,8 +112,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             if (provider.reportPlaybackState) {
                 void provider.reportPlaybackState(currentTrack, 'start', 0, !state.isPlaying);
             }
+        } else if (isNewPlay) {
+            audio.currentTime = 0;
+            // No load events will follow for a source that is already loaded
+            dispatch({ type: 'SET_LOADING', isLoading: false });
+            if (state.isPlaying) {
+                void audio.play().catch(() => undefined);
+            }
         }
-    }, [currentTrack, provider, revokeActiveBlobUrl, state.isPlaying]);
+    }, [currentTrack, provider, revokeActiveBlobUrl, state.isPlaying, state.playId]);
 
     useEffect(() => {
         return () => {
@@ -301,11 +318,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }, []);
 
     const playQueueIndex = useCallback((index: number) => {
-        // Restarts the track when the target is the one already loaded
-        if (audioRef.current) {
-            audioRef.current.currentTime = 0;
-        }
         dispatch({ type: 'PLAY_INDEX', index });
+    }, []);
+
+    const queueNext = useCallback((tracks: Track[]) => {
+        dispatch({ type: 'PLAY_NEXT', tracks });
+    }, []);
+
+    const addToQueue = useCallback((tracks: Track[]) => {
+        dispatch({ type: 'ADD_TO_QUEUE', tracks });
+    }, []);
+
+    const moveToNext = useCallback((index: number) => {
+        dispatch({ type: 'MOVE_NEXT', index });
+    }, []);
+
+    const removeFromQueue = useCallback((index: number) => {
+        dispatch({ type: 'REMOVE_FROM_QUEUE', index });
     }, []);
 
     const togglePlayPause = useCallback(() => {
@@ -367,6 +396,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             currentTrack,
             playTrack,
             playQueueIndex,
+            queueNext,
+            addToQueue,
+            moveToNext,
+            removeFromQueue,
             togglePlayPause,
             playNext,
             playPrevious,
@@ -382,6 +415,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             currentTrack,
             playTrack,
             playQueueIndex,
+            queueNext,
+            addToQueue,
+            moveToNext,
+            removeFromQueue,
             togglePlayPause,
             playNext,
             playPrevious,

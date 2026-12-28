@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
+import { ContextMenuProvider } from '@/components/menu/ContextMenu';
 import { AlbumDetailPage } from '@/pages/AlbumDetailPage';
 import { AlbumsPage } from '@/pages/AlbumsPage';
 import { ArtistsPage } from '@/pages/ArtistsPage';
@@ -17,43 +18,45 @@ export function App() {
         <ThemeProvider>
             <SourceProvider>
                 <PlayerProvider>
-                    <HashRouter>
-                        <ViewModeProvider>
-                            <AppShell>
-                                <Routes>
-                                    <Route
-                                        path="/"
-                                        element={<Navigate to="/music/songs" replace />}
-                                    />
-                                    <Route path="/music/songs" element={<SongsPage />} />
-                                    <Route path="/music/albums" element={<AlbumsPage />} />
-                                    <Route
-                                        path="/music/albums/:albumId"
-                                        element={<AlbumDetailPage />}
-                                    />
-                                    <Route path="/music/artists" element={<ArtistsPage />} />
-                                    <Route
-                                        path="/music/artists/:artistId"
-                                        element={<ArtistsPage />}
-                                    />
-                                    <Route path="/music/genres" element={<GenresPage />} />
-                                    <Route
-                                        path="/music/genres/:genreName"
-                                        element={<GenresPage />}
-                                    />
-                                    <Route
-                                        path="/playlists/:playlistId"
-                                        element={<PlaylistPage />}
-                                    />
-                                    <Route path="/sources" element={<SourcesPage />} />
-                                    <Route
-                                        path="*"
-                                        element={<Navigate to="/music/songs" replace />}
-                                    />
-                                </Routes>
-                            </AppShell>
-                        </ViewModeProvider>
-                    </HashRouter>
+                    <ContextMenuProvider>
+                        <HashRouter>
+                            <ViewModeProvider>
+                                <AppShell>
+                                    <Routes>
+                                        <Route
+                                            path="/"
+                                            element={<Navigate to="/music/songs" replace />}
+                                        />
+                                        <Route path="/music/songs" element={<SongsPage />} />
+                                        <Route path="/music/albums" element={<AlbumsPage />} />
+                                        <Route
+                                            path="/music/albums/:albumId"
+                                            element={<AlbumDetailPage />}
+                                        />
+                                        <Route path="/music/artists" element={<ArtistsPage />} />
+                                        <Route
+                                            path="/music/artists/:artistId"
+                                            element={<ArtistsPage />}
+                                        />
+                                        <Route path="/music/genres" element={<GenresPage />} />
+                                        <Route
+                                            path="/music/genres/:genreName"
+                                            element={<GenresPage />}
+                                        />
+                                        <Route
+                                            path="/playlists/:playlistId"
+                                            element={<PlaylistPage />}
+                                        />
+                                        <Route path="/sources" element={<SourcesPage />} />
+                                        <Route
+                                            path="*"
+                                            element={<Navigate to="/music/songs" replace />}
+                                        />
+                                    </Routes>
+                                </AppShell>
+                            </ViewModeProvider>
+                        </HashRouter>
+                    </ContextMenuProvider>
                 </PlayerProvider>
             </SourceProvider>
         </ThemeProvider>

@@ -174,4 +174,75 @@ describe('playerReducer', () => {
         const previous = playerReducer(restarted, { type: 'PREV_TRACK' });
         expect(previous.currentIndex).toBe(0);
     });
+
+    const ids = (state: { queue: Track[] }) => state.queue.map((track) => track.id);
+    const playingFirst = () =>
+        playerReducer(INITIAL_PLAYER_STATE, {
+            type: 'PLAY_QUEUE',
+            queue: SAMPLE_TRACKS,
+            startIndex: 0,
+        });
+
+    it('inserts and appends tracks around the current one', () => {
+        const next = playerReducer(playingFirst(), {
+            type: 'PLAY_NEXT',
+            tracks: [SAMPLE_TRACKS[2]],
+        });
+        expect(ids(next)).toEqual(['t1', 't3', 't2', 't3']);
+
+        const added = playerReducer(next, { type: 'ADD_TO_QUEUE', tracks: [SAMPLE_TRACKS[0]] });
+        expect(ids(added)).toEqual(['t1', 't3', 't2', 't3', 't1']);
+        expect(added.currentIndex).toBe(0);
+    });
+
+    it('loads, without playing, a track added to an empty queue', () => {
+        const state = playerReducer(INITIAL_PLAYER_STATE, {
+            type: 'ADD_TO_QUEUE',
+            tracks: [SAMPLE_TRACKS[1]],
+        });
+        expect(state.currentIndex).toBe(0);
+        expect(state.isPlaying).toBe(false);
+    });
+
+    it('moves an earlier entry to play next, keeping the current track', () => {
+        const state = playerReducer(playingFirst(), { type: 'PLAY_INDEX', index: 1 });
+        const moved = playerReducer(state, { type: 'MOVE_NEXT', index: 0 });
+        expect(ids(moved)).toEqual(['t2', 't1', 't3']);
+        expect(moved.currentIndex).toBe(0);
+    });
+
+    it('carries on with the following track when the current one is removed', () => {
+        const state = playerReducer(playingFirst(), { type: 'REMOVE_FROM_QUEUE', index: 0 });
+        expect(ids(state)).toEqual(['t2', 't3']);
+        expect(state.currentIndex).toBe(0);
+        expect(state.isPlaying).toBe(true);
+    });
+
+    it('stops when the last track is removed while current', () => {
+        let state = playerReducer(playingFirst(), { type: 'PLAY_INDEX', index: 2 });
+        state = playerReducer(state, { type: 'REMOVE_FROM_QUEUE', index: 2 });
+        expect(state.currentIndex).toBe(1);
+        expect(state.isPlaying).toBe(false);
+    });
+
+    it('keeps queue edits when shuffle is disabled', () => {
+        let state = playerReducer(playingFirst(), { type: 'TOGGLE_SHUFFLE', random: () => 0 });
+        // Shuffled: t1, t3, t2
+        state = playerReducer(state, { type: 'PLAY_NEXT', tracks: [SAMPLE_TRACKS[1]] });
+        state = playerReducer(state, { type: 'REMOVE_FROM_QUEUE', index: 2 });
+        expect(ids(state)).toEqual(['t1', 't2', 't2']);
+
+        const restored = playerReducer(state, { type: 'TOGGLE_SHUFFLE' });
+        expect(ids(restored)).toEqual(['t1', 't2', 't2']);
+        expect(restored.currentIndex).toBe(0);
+    });
+
+    it('inserts several tracks in order, and keeps them together when unshuffled', () => {
+        let state = playerReducer(playingFirst(), { type: 'TOGGLE_SHUFFLE', random: () => 0 });
+        state = playerReducer(state, { type: 'PLAY_NEXT', tracks: SAMPLE_TRACKS.slice(1) });
+        expect(ids(state)).toEqual(['t1', 't2', 't3', 't3', 't2']);
+
+        const restored = playerReducer(state, { type: 'TOGGLE_SHUFFLE' });
+        expect(ids(restored)).toEqual(['t1', 't2', 't3', 't2', 't3']);
+    });
 });
