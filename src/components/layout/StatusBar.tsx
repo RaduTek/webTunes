@@ -2,6 +2,8 @@ import { useNavigate } from 'react-router-dom';
 import addGlyph from '@/assets/glyphs/add.svg';
 import artworkHideGlyph from '@/assets/glyphs/artwork-hide.svg';
 import artworkShowGlyph from '@/assets/glyphs/artwork-show.svg';
+import queueHideGlyph from '@/assets/glyphs/queue-hide.svg';
+import queueShowGlyph from '@/assets/glyphs/queue-show.svg';
 import repeatOneGlyph from '@/assets/glyphs/repeat-one.svg';
 import repeatGlyph from '@/assets/glyphs/repeat.svg';
 import shuffleGlyph from '@/assets/glyphs/shuffle.svg';
@@ -14,9 +16,16 @@ import styles from './StatusBar.module.css';
 interface StatusBarProps {
     showArtwork: boolean;
     onToggleArtwork: () => void;
+    showQueue: boolean;
+    onToggleQueue: () => void;
 }
 
-export function StatusBar({ showArtwork, onToggleArtwork }: StatusBarProps) {
+export function StatusBar({
+    showArtwork,
+    onToggleArtwork,
+    showQueue,
+    onToggleQueue,
+}: StatusBarProps) {
     const { state, toggleShuffle, cycleRepeat } = usePlayer();
     const { statusSummary, activeSourceConfig } = useSource();
     const navigate = useNavigate();
@@ -73,6 +82,13 @@ export function StatusBar({ showArtwork, onToggleArtwork }: StatusBarProps) {
                 >
                     {activeSourceConfig.name}
                 </button>
+                <GlyphButton
+                    glyph={showQueue ? queueHideGlyph : queueShowGlyph}
+                    onClick={onToggleQueue}
+                    title={showQueue ? 'Hide Queue' : 'Show Queue'}
+                    aria-label="Toggle Queue"
+                    aria-pressed={showQueue}
+                />
             </div>
         </footer>
     );

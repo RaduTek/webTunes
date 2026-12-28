@@ -18,6 +18,7 @@ interface PlayerContextValue {
     state: PlayerState;
     currentTrack: Track | null;
     playTrack: (track: Track, queue?: Track[]) => void;
+    playQueueIndex: (index: number) => void;
     togglePlayPause: () => void;
     playNext: () => void;
     playPrevious: () => void;
@@ -299,6 +300,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'PLAY_QUEUE', queue: resolvedQueue, startIndex });
     }, []);
 
+    const playQueueIndex = useCallback((index: number) => {
+        // Restarts the track when the target is the one already loaded
+        if (audioRef.current) {
+            audioRef.current.currentTime = 0;
+        }
+        dispatch({ type: 'PLAY_INDEX', index });
+    }, []);
+
     const togglePlayPause = useCallback(() => {
         if (!currentTrack) {
             return;
@@ -357,6 +366,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             state,
             currentTrack,
             playTrack,
+            playQueueIndex,
             togglePlayPause,
             playNext,
             playPrevious,
@@ -371,6 +381,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             state,
             currentTrack,
             playTrack,
+            playQueueIndex,
             togglePlayPause,
             playNext,
             playPrevious,

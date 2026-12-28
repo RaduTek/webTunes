@@ -145,6 +145,20 @@ describe('playerReducer', () => {
         expect(playerReducer(state, { type: 'TOGGLE_SHUFFLE' }).queue).toEqual(SAMPLE_TRACKS);
     });
 
+    it('jumps within a shuffled queue without reshuffling it', () => {
+        let state = playerReducer(INITIAL_PLAYER_STATE, {
+            type: 'PLAY_QUEUE',
+            queue: SAMPLE_TRACKS,
+            startIndex: 1,
+        });
+        state = playerReducer(state, { type: 'TOGGLE_SHUFFLE', random: () => 0 });
+
+        const jumped = playerReducer(state, { type: 'PLAY_INDEX', index: 2 });
+        expect(jumped.queue).toBe(state.queue);
+        expect(jumped.currentIndex).toBe(2);
+        expect(jumped.duration).toBe(120);
+    });
+
     it('restarts current track on PREV_TRACK when past 3 seconds', () => {
         let state = playerReducer(INITIAL_PLAYER_STATE, {
             type: 'PLAY_QUEUE',

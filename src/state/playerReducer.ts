@@ -18,6 +18,7 @@ export const INITIAL_PLAYER_STATE: PlayerState = {
 
 export type PlayerAction =
     | { type: 'PLAY_QUEUE'; queue: Track[]; startIndex: number; random?: () => number }
+    | { type: 'PLAY_INDEX'; index: number }
     | { type: 'SET_PLAYING'; isPlaying: boolean }
     | { type: 'SET_LOADING'; isLoading: boolean }
     | { type: 'SET_TIME'; currentTime: number }
@@ -104,6 +105,24 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
                 ...order,
                 isPlaying: true,
                 isLoading: true,
+                currentTime: 0,
+                duration: target.durationSeconds,
+                error: null,
+            };
+        }
+        case 'PLAY_INDEX': {
+            // Jumps within the queue as it stands, so a shuffled order is not reshuffled.
+            const target = state.queue[action.index];
+            if (!target) {
+                return state;
+            }
+            const current = state.queue[state.currentIndex];
+            return {
+                ...state,
+                currentIndex: action.index,
+                isPlaying: true,
+                // The audio source is only reloaded, and loading cleared, for a different track
+                isLoading: target.id !== current?.id || target.sourceId !== current.sourceId,
                 currentTime: 0,
                 duration: target.durationSeconds,
                 error: null,
