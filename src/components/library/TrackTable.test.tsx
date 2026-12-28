@@ -140,3 +140,67 @@ describe('TrackTable albumArtList toggle', () => {
         expect(screen.queryByAltText('Album Alpha cover')).not.toBeInTheDocument();
     });
 });
+
+describe('TrackTable album grouping', () => {
+    const makeTrack = (id: string, overrides: Partial<Track>): Track => ({
+        ...TRACKS[0],
+        id,
+        title: id,
+        ...overrides,
+    });
+
+    const table = (tracks: Track[], albumArtList: boolean) => (
+        <MemoryRouter>
+            <TrackTable tracks={tracks} albumArtList={albumArtList} />
+        </MemoryRouter>
+    );
+
+    // A compilation whose track artists sort on either side of another album's artist
+    const COMPILATION: Track[] = [
+        makeTrack('c1', { artist: 'Alice', albumArtist: 'Various', trackNumber: 1 }),
+        makeTrack('c2', { artist: 'Carol', albumArtist: 'Various', trackNumber: 2 }),
+        makeTrack('b1', { artist: 'Bob', albumArtist: 'Bob', album: 'Solo', albumId: 'alb2' }),
+    ];
+
+    it('keeps a compilation whole, without stale rows, when switched to from list view', () => {
+        const consoleError = vi.spyOn(console, 'error');
+        const { rerender, container } = render(table(COMPILATION, false));
+        rerender(table(COMPILATION, true));
+
+        expect(screen.getAllByAltText('Album Alpha cover')).toHaveLength(1);
+        expect(container.querySelectorAll('tr[aria-selected]')).toHaveLength(3);
+        // React reports the duplicate keys that a split album would produce
+        expect(consoleError).not.toHaveBeenCalled();
+        consoleError.mockRestore();
+    });
+
+    it('groups by album artist when sorted by artist', () => {
+        render(table(COMPILATION, true));
+        fireEvent.click(screen.getByRole('button', { name: /Artist/ }));
+
+        expect(screen.getAllByAltText('Album Alpha cover')).toHaveLength(1);
+    });
+
+    it('does not interleave different albums that share a title', () => {
+        const tracks = ['x', 'y'].flatMap((albumId) =>
+            [1, 2].map((trackNumber) =>
+                makeTrack(`${albumId}${trackNumber}`, { albumId, trackNumber }),
+            ),
+        );
+        render(table(tracks, true));
+
+        expect(screen.getAllByAltText('Album Alpha cover')).toHaveLength(2);
+    });
+
+    it('keeps an album whole when its tracks disagree on the album artist', () => {
+        const tracks = [
+            makeTrack('m1', { albumArtist: 'Alice', trackNumber: 1 }),
+            makeTrack('m2', { albumArtist: 'Carol', trackNumber: 2 }),
+            makeTrack('o1', { albumArtist: 'Bob', albumId: 'alb2', album: 'Solo' }),
+        ];
+        render(table(tracks, true));
+        fireEvent.click(screen.getByRole('button', { name: /Artist/ }));
+
+        expect(screen.getAllByAltText('Album Alpha cover')).toHaveLength(1);
+    });
+});

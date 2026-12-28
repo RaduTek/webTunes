@@ -66,6 +66,43 @@ function compareTracks(a: Track, b: Track, field: SortField, direction: SortDire
     return direction === 'asc' ? result : -result;
 }
 
+/**
+ * Collects each album's tracks before ordering the albums, so that an album is never split,
+ * however its tracks' own artists and numbers interleave with those of other albums.
+ */
+function groupByAlbum(
+    tracks: Track[],
+    field: 'album' | 'artist',
+    direction: SortDirection,
+): AlbumTrackGroup[] {
+    const groups = new Map<string, AlbumTrackGroup>();
+    const inAlbumOrder = [...tracks].sort((a, b) => compareTracks(a, b, 'trackNumber', direction));
+    for (const track of inAlbumOrder) {
+        const key = track.albumId || `${track.albumArtist || track.artist}::${track.album}`;
+        const group = groups.get(key);
+        if (group) {
+            group.tracks.push(track);
+            group.artworkUrl ||= track.artworkUrl;
+        } else {
+            groups.set(key, {
+                key,
+                albumId: track.albumId,
+                album: track.album || 'Unknown Album',
+                artist: track.albumArtist || track.artist || 'Unknown Artist',
+                year: track.year,
+                artworkUrl: track.artworkUrl,
+                tracks: [track],
+            });
+        }
+    }
+    const sign = direction === 'asc' ? 1 : -1;
+    return [...groups.values()].sort((a, b) => {
+        const byAlbum = a.album.localeCompare(b.album);
+        const byArtist = a.artist.localeCompare(b.artist);
+        return sign * (field === 'album' ? byAlbum || byArtist : byArtist || byAlbum);
+    });
+}
+
 export function TrackTable({
     tracks,
     showAlbumColumn = true,
@@ -94,49 +131,31 @@ export function TrackTable({
     const headerWrapRef = useRef<HTMLDivElement | null>(null);
     const bodyWrapRef = useRef<HTMLDivElement | null>(null);
     const [scrollbarWidth, setScrollbarWidth] = useState(0);
-    const prevAlbumArtListRef = useRef(albumArtList);
 
-    useEffect(() => {
-        if (albumArtList && !prevAlbumArtListRef.current && sortField !== 'album') {
+    // Adjusted during render, not in an effect: album list view must never be drawn with the
+    // list view's sort, even for one frame
+    const [prevAlbumArtList, setPrevAlbumArtList] = useState(albumArtList);
+    if (albumArtList !== prevAlbumArtList) {
+        setPrevAlbumArtList(albumArtList);
+        if (albumArtList && sortField !== 'album') {
             setSortField('album');
             setSortDirection('asc');
         }
-        prevAlbumArtListRef.current = albumArtList;
-    }, [albumArtList, sortField]);
-
-    const sortedTracks = useMemo(() => {
-        return [...tracks].sort((a, b) => compareTracks(a, b, sortField, sortDirection));
-    }, [tracks, sortField, sortDirection]);
+    }
 
     const showGroupedArtwork = albumArtList && (sortField === 'album' || sortField === 'artist');
 
-    const albumGroups = useMemo<AlbumTrackGroup[]>(() => {
-        if (!showGroupedArtwork) {
-            return [];
+    const albumGroups = useMemo<AlbumTrackGroup[]>(
+        () => (showGroupedArtwork ? groupByAlbum(tracks, sortField, sortDirection) : []),
+        [showGroupedArtwork, tracks, sortField, sortDirection],
+    );
+
+    const sortedTracks = useMemo(() => {
+        if (showGroupedArtwork) {
+            return albumGroups.flatMap((group) => group.tracks);
         }
-        const groups: AlbumTrackGroup[] = [];
-        for (const track of sortedTracks) {
-            const key = track.albumId || `${track.albumArtist || track.artist}::${track.album}`;
-            const last = groups[groups.length - 1];
-            if (last && last.key === key) {
-                last.tracks.push(track);
-                if (!last.artworkUrl && track.artworkUrl) {
-                    last.artworkUrl = track.artworkUrl;
-                }
-            } else {
-                groups.push({
-                    key,
-                    albumId: track.albumId,
-                    album: track.album || 'Unknown Album',
-                    artist: track.albumArtist || track.artist || 'Unknown Artist',
-                    year: track.year,
-                    artworkUrl: track.artworkUrl,
-                    tracks: [track],
-                });
-            }
-        }
-        return groups;
-    }, [showGroupedArtwork, sortedTracks]);
+        return [...tracks].sort((a, b) => compareTracks(a, b, sortField, sortDirection));
+    }, [showGroupedArtwork, albumGroups, tracks, sortField, sortDirection]);
 
     const selectedTrackIdRef = useRef<string | null>(null);
     selectedTrackIdRef.current = selectedTrackId;
