@@ -21,6 +21,8 @@ interface PlayerContextValue {
     playNext: () => void;
     playPrevious: () => void;
     seek: (timeSeconds: number) => void;
+    /** Changes the audible volume only; follow up with setVolume to store it. */
+    previewVolume: (volume: number) => void;
     setVolume: (volume: number) => void;
     toggleMute: () => void;
     toggleShuffle: () => void;
@@ -315,6 +317,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'SET_TIME', currentTime: clamped });
     }, []);
 
+    const previewVolume = useCallback((volume: number) => {
+        if (audioRef.current) {
+            audioRef.current.volume = Math.max(0, Math.min(1, volume));
+        }
+    }, []);
+
     const setVolume = useCallback((volume: number) => {
         dispatch({ type: 'SET_VOLUME', volume });
     }, []);
@@ -340,6 +348,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             playNext,
             playPrevious,
             seek,
+            previewVolume,
             setVolume,
             toggleMute,
             toggleShuffle,
@@ -353,6 +362,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             playNext,
             playPrevious,
             seek,
+            previewVolume,
             setVolume,
             toggleMute,
             toggleShuffle,

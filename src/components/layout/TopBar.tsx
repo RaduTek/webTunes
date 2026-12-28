@@ -1,4 +1,3 @@
-import type { ChangeEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
     NextIcon,
@@ -25,24 +24,31 @@ import { LcdDisplay } from './LcdDisplay';
 import styles from './TopBar.module.css';
 
 export function TopBar() {
-    const { state, currentTrack, togglePlayPause, playNext, playPrevious, setVolume, toggleMute } =
-        usePlayer();
+    const {
+        state,
+        currentTrack,
+        togglePlayPause,
+        playNext,
+        playPrevious,
+        previewVolume,
+        setVolume,
+        toggleMute,
+    } = usePlayer();
     const { searchQuery, setSearchQuery } = useSource();
     const { viewMode, setViewMode } = useViewMode();
     const location = useLocation();
 
-    const effectiveVolume = state.isMuted ? 0 : state.volume;
-    const volumeWrapRef = useWheelSlider({
-        value: effectiveVolume,
+    const playerVolume = state.isMuted ? 0 : state.volume;
+    const volumeSlider = useWheelSlider({
+        value: playerVolume,
         min: 0,
         max: 1,
         stepPer100Px: 0.05,
-        onChange: setVolume,
+        resetKey: playerVolume,
+        onPreview: previewVolume,
+        onCommit: setVolume,
     });
-
-    const handleVolumeChange = (event: ChangeEvent<HTMLInputElement>) => {
-        setVolume(Number(event.target.value));
-    };
+    const effectiveVolume = volumeSlider.value;
 
     const isAlbumsPage = location.pathname === '/music/albums';
     const isSourcesPage = location.pathname.startsWith('/sources');
@@ -100,7 +106,7 @@ export function TopBar() {
                         {effectiveVolume === 0 ? <VolumeMuteIcon /> : <VolumeLowIcon />}
                     </button>
 
-                    <div ref={volumeWrapRef} className={styles.volumeTrackWrap}>
+                    <div ref={volumeSlider.wrapRef} className={styles.volumeTrackWrap}>
                         <div className={styles.volumeTrack}>
                             <div
                                 className={styles.volumeTrackFilled}
@@ -122,7 +128,7 @@ export function TopBar() {
                             max={1}
                             step={0.01}
                             value={effectiveVolume}
-                            onChange={handleVolumeChange}
+                            {...volumeSlider.inputProps}
                             aria-label="Volume"
                         />
                     </div>

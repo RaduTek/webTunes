@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { useWheelSlider } from '@/hooks/useWheelSlider';
 import { usePlayer } from '@/state/PlayerContext';
@@ -13,21 +13,18 @@ export function LcdDisplay() {
 
     const effectiveDuration =
         state.duration > 0 ? state.duration : (currentTrack?.durationSeconds ?? 0);
-    const progressRatio =
-        effectiveDuration > 0 ? Math.min(1, Math.max(0, state.currentTime / effectiveDuration)) : 0;
-
-    const scrubberWrapRef = useWheelSlider({
+    const scrubber = useWheelSlider({
         value: state.currentTime,
         min: 0,
         max: effectiveDuration,
         stepPer100Px: Math.max(1.5, Math.min(6, effectiveDuration * 0.025)),
         disabled: !currentTrack || effectiveDuration <= 0,
-        onChange: seek,
+        resetKey: currentTrack ? `${currentTrack.sourceId}:${currentTrack.id}` : undefined,
+        onCommit: seek,
     });
-
-    const handleScrub = (event: ChangeEvent<HTMLInputElement>) => {
-        seek(Number(event.target.value));
-    };
+    const displayTime = scrubber.value;
+    const progressRatio =
+        effectiveDuration > 0 ? Math.min(1, Math.max(0, displayTime / effectiveDuration)) : 0;
 
     if (!currentTrack) {
         return (
@@ -63,9 +60,9 @@ export function LcdDisplay() {
                 </div>
             ) : (
                 <div className={styles.scrubberRow}>
-                    <span className={styles.timeLabel}>{formatDuration(state.currentTime)}</span>
+                    <span className={styles.timeLabel}>{formatDuration(displayTime)}</span>
 
-                    <div ref={scrubberWrapRef} className={styles.scrubberTrackWrap}>
+                    <div ref={scrubber.wrapRef} className={styles.scrubberTrackWrap}>
                         <div className={styles.scrubberTrack}>
                             <div
                                 className={styles.scrubberFill}
@@ -92,8 +89,8 @@ export function LcdDisplay() {
                             min={0}
                             max={effectiveDuration || 1}
                             step={0.1}
-                            value={Math.min(state.currentTime, effectiveDuration || 1)}
-                            onChange={handleScrub}
+                            value={Math.min(displayTime, effectiveDuration || 1)}
+                            {...scrubber.inputProps}
                             aria-label="Seek track position"
                         />
                     </div>
@@ -106,7 +103,7 @@ export function LcdDisplay() {
                     >
                         {showTotalDuration
                             ? formatDuration(effectiveDuration)
-                            : formatRemainingTime(state.currentTime, effectiveDuration)}
+                            : formatRemainingTime(displayTime, effectiveDuration)}
                     </button>
                 </div>
             )}
