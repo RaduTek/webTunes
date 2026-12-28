@@ -203,7 +203,7 @@ function Menu({ menu, onClose }: { menu: MenuState; onClose: () => void }) {
                         role="menuitem"
                         aria-disabled={item.disabled || undefined}
                         className={`${styles.item} ${index === activeIndex && !blinkOff ? styles.active : ''}`}
-                        onPointerMove={() =>
+                        onPointerEnter={() =>
                             chosenIndex === null && setActiveIndex(item.disabled ? -1 : index)
                         }
                         onClick={() => choose(index)}

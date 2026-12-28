@@ -14,9 +14,7 @@ import { useSource } from './SourceContext';
 import { INITIAL_PLAYER_STATE, playerReducer } from './playerReducer';
 import { loadPlayerSettings, savePlayerSettings } from './playerSettingsStorage';
 
-interface PlayerContextValue {
-    state: PlayerState;
-    currentTrack: Track | null;
+export interface PlayerActions {
     playTrack: (track: Track, queue?: Track[]) => void;
     playQueueIndex: (index: number) => void;
     /** Queues tracks to follow the current one. */
@@ -40,7 +38,31 @@ interface PlayerContextValue {
     cycleRepeat: () => void;
 }
 
-const PlayerContext = createContext<PlayerContextValue | null>(null);
+export interface PlayerPlaybackState {
+    queue: Track[];
+    currentIndex: number;
+    currentTrack: Track | null;
+    isPlaying: boolean;
+    isLoading: boolean;
+    shuffle: boolean;
+    repeat: PlayerState['repeat'];
+    error: string | null;
+}
+
+export interface PlayerTimeState {
+    currentTime: number;
+    duration: number;
+}
+
+export interface PlayerVolumeState {
+    volume: number;
+    isMuted: boolean;
+}
+
+const PlayerActionsContext = createContext<PlayerActions | null>(null);
+const PlayerStateContext = createContext<PlayerPlaybackState | null>(null);
+const PlayerTimeContext = createContext<PlayerTimeState | null>(null);
+const PlayerVolumeContext = createContext<PlayerVolumeState | null>(null);
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
     const { getProvider } = useSource();
@@ -389,11 +411,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }, []);
 
     const togglePlayPause = useCallback(() => {
-        if (!currentTrack) {
+        if (!currentTrackRef.current) {
             return;
         }
-        dispatch({ type: 'SET_PLAYING', isPlaying: !state.isPlaying });
-    }, [currentTrack, state.isPlaying]);
+        dispatch({ type: 'SET_PLAYING', isPlaying: !isPlayingRef.current });
+    }, []);
 
     const playNext = useCallback(() => {
         dispatch({ type: 'NEXT_TRACK' });
@@ -441,10 +463,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'CYCLE_REPEAT' });
     }, []);
 
-    const value = useMemo<PlayerContextValue>(
+    const actions = useMemo<PlayerActions>(
         () => ({
-            state,
-            currentTrack,
             playTrack,
             playQueueIndex,
             queueNext,
@@ -464,8 +484,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             cycleRepeat,
         }),
         [
-            state,
-            currentTrack,
             playTrack,
             playQueueIndex,
             queueNext,
@@ -486,13 +504,86 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         ],
     );
 
-    return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
+    const playbackState = useMemo<PlayerPlaybackState>(
+        () => ({
+            queue: state.queue,
+            currentIndex: state.currentIndex,
+            currentTrack,
+            isPlaying: state.isPlaying,
+            isLoading: state.isLoading,
+            shuffle: state.shuffle,
+            repeat: state.repeat,
+            error: state.error,
+        }),
+        [
+            state.queue,
+            state.currentIndex,
+            currentTrack,
+            state.isPlaying,
+            state.isLoading,
+            state.shuffle,
+            state.repeat,
+            state.error,
+        ],
+    );
+
+    const timeState = useMemo<PlayerTimeState>(
+        () => ({
+            currentTime: state.currentTime,
+            duration: state.duration,
+        }),
+        [state.currentTime, state.duration],
+    );
+
+    const volumeState = useMemo<PlayerVolumeState>(
+        () => ({
+            volume: state.volume,
+            isMuted: state.isMuted,
+        }),
+        [state.volume, state.isMuted],
+    );
+
+    return (
+        <PlayerActionsContext.Provider value={actions}>
+            <PlayerStateContext.Provider value={playbackState}>
+                <PlayerVolumeContext.Provider value={volumeState}>
+                    <PlayerTimeContext.Provider value={timeState}>
+                        {children}
+                    </PlayerTimeContext.Provider>
+                </PlayerVolumeContext.Provider>
+            </PlayerStateContext.Provider>
+        </PlayerActionsContext.Provider>
+    );
 }
 
-export function usePlayer(): PlayerContextValue {
-    const ctx = useContext(PlayerContext);
+export function usePlayerActions(): PlayerActions {
+    const ctx = useContext(PlayerActionsContext);
     if (!ctx) {
-        throw new Error('usePlayer must be used within a PlayerProvider');
+        throw new Error('usePlayerActions must be used within a PlayerProvider');
+    }
+    return ctx;
+}
+
+export function usePlayerState(): PlayerPlaybackState {
+    const ctx = useContext(PlayerStateContext);
+    if (!ctx) {
+        throw new Error('usePlayerState must be used within a PlayerProvider');
+    }
+    return ctx;
+}
+
+export function usePlayerTime(): PlayerTimeState {
+    const ctx = useContext(PlayerTimeContext);
+    if (!ctx) {
+        throw new Error('usePlayerTime must be used within a PlayerProvider');
+    }
+    return ctx;
+}
+
+export function usePlayerVolume(): PlayerVolumeState {
+    const ctx = useContext(PlayerVolumeContext);
+    if (!ctx) {
+        throw new Error('usePlayerVolume must be used within a PlayerProvider');
     }
     return ctx;
 }

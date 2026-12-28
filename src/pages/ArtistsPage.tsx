@@ -9,7 +9,7 @@ import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useLibraryLoad } from '@/hooks/useLibraryLoad';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
 import { summarizeTracks } from '@/utils/format';
@@ -20,7 +20,7 @@ export function ArtistsPage() {
     const { artistId } = useParams<{ artistId?: string }>();
     const navigate = useNavigate();
     const { provider, searchQuery, setStatusSummary } = useSource();
-    const { playTrack } = usePlayer();
+    const { playTrack } = usePlayerActions();
     const openContextMenu = useContextMenu();
     const albumMenuItems = useAlbumMenuItems();
     const { viewMode } = useViewMode();

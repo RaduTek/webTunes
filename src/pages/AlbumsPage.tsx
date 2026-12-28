@@ -5,14 +5,14 @@ import { LoadingArea } from '@/components/library/LoadingArea';
 import { TrackTable } from '@/components/library/TrackTable';
 import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useLibraryLoad } from '@/hooks/useLibraryLoad';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
 import type { Album } from '@/types/media';
 
 export function AlbumsPage() {
     const { provider, searchQuery, setStatusSummary } = useSource();
-    const { playTrack } = usePlayer();
+    const { playTrack } = usePlayerActions();
     const { viewMode } = useViewMode();
     const search = useDebouncedSearch(searchQuery);
 

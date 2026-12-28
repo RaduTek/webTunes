@@ -1,4 +1,4 @@
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import type { Track } from '@/types/media';
 import type { ContextMenuItem } from './ContextMenu';
@@ -6,7 +6,7 @@ import type { ContextMenuItem } from './ContextMenu';
 /** Menu entries for an album. Its tracks are fetched when the caller does not have them. */
 export function useAlbumMenuItems() {
     const { provider } = useSource();
-    const { playTrack, queueNext, addToQueue } = usePlayer();
+    const { playTrack, queueNext, addToQueue } = usePlayerActions();
 
     return (albumId: string, knownTracks?: Track[]): ContextMenuItem[] => {
         const withTracks = (action: (tracks: Track[]) => void) => async () => {

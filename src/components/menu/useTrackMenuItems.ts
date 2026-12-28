@@ -1,10 +1,10 @@
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions } from '@/state/PlayerContext';
 import type { Track } from '@/types/media';
 import type { ContextMenuItem } from './ContextMenu';
 
 /** Menu entries for a track in the library; `play` starts it in its surrounding list. */
 export function useTrackMenuItems() {
-    const { queueNext, addToQueue } = usePlayer();
+    const { queueNext, addToQueue } = usePlayerActions();
 
     return (track: Track, play: () => void): ContextMenuItem[] => [
         { label: 'Play', onSelect: play },

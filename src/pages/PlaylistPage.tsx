@@ -5,7 +5,7 @@ import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { LoadingArea } from '@/components/library/LoadingArea';
 import { TrackTable } from '@/components/library/TrackTable';
 import { useLibraryLoad } from '@/hooks/useLibraryLoad';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
 import { summarizeTracks } from '@/utils/format';
@@ -14,7 +14,7 @@ import styles from './PlaylistPage.module.css';
 export function PlaylistPage() {
     const { playlistId } = useParams<{ playlistId: string }>();
     const { provider, playlists, setStatusSummary } = useSource();
-    const { playTrack } = usePlayer();
+    const { playTrack } = usePlayerActions();
     const { viewMode } = useViewMode();
 
     const decodedId = playlistId ? decodeURIComponent(playlistId) : '';

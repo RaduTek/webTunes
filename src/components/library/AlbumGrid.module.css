@@ -4,6 +4,7 @@
     overflow-y: auto;
     padding: 18px 22px 24px;
     background: var(--wt-content-bg);
+    contain: strict;
 }
 
 .grid {
@@ -17,6 +18,8 @@
     flex-direction: column;
     align-items: flex-start;
     min-width: 0;
+    content-visibility: auto;
+    contain-intrinsic-size: 160px 210px;
 }
 
 .coverBox {

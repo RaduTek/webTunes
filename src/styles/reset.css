@@ -5,12 +5,19 @@
 }
 
 html,
-body,
-#root {
+body {
     height: 100%;
     width: 100%;
     margin: 0;
     padding: 0;
+    /* Kept off overflow: hidden on html/body so Chromium honors viewport overscroll-behavior. */
+    overscroll-behavior: none;
+    touch-action: pan-y;
+}
+
+#root {
+    height: 100%;
+    width: 100%;
     overflow: hidden;
 }
 

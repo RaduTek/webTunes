@@ -8,7 +8,7 @@ import { TrackTable } from '@/components/library/TrackTable';
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { useLibraryLoad } from '@/hooks/useLibraryLoad';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { formatTotalDuration, summarizeTracks } from '@/utils/format';
 import { queueDragSource } from '@/utils/queueDrag';
@@ -17,7 +17,7 @@ import styles from './AlbumDetailPage.module.css';
 export function AlbumDetailPage() {
     const { albumId } = useParams<{ albumId: string }>();
     const { provider, setStatusSummary } = useSource();
-    const { playTrack } = usePlayer();
+    const { playTrack } = usePlayerActions();
     const openContextMenu = useContextMenu();
     const albumMenuItems = useAlbumMenuItems();
 

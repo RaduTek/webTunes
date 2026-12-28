@@ -6,15 +6,36 @@ import type { Track } from '@/types/media';
 import { TrackTable } from './TrackTable';
 
 vi.mock('@/state/PlayerContext', () => ({
-    usePlayer: () => ({
+    usePlayerState: () => ({
+        queue: [],
+        currentIndex: -1,
         currentTrack: null,
-        state: { isPlaying: false, volume: 0.8, isMuted: false },
+        isPlaying: false,
+        isLoading: false,
+        shuffle: false,
+        repeat: 'off',
+        error: null,
+    }),
+    usePlayerTime: () => ({ currentTime: 0, duration: 0 }),
+    usePlayerVolume: () => ({ volume: 0.8, isMuted: false }),
+    usePlayerActions: () => ({
         playTrack: vi.fn(),
+        playQueueIndex: vi.fn(),
+        queueNext: vi.fn(),
+        addToQueue: vi.fn(),
+        insertInQueue: vi.fn(),
+        moveInQueue: vi.fn(),
+        moveToNext: vi.fn(),
+        removeFromQueue: vi.fn(),
         togglePlayPause: vi.fn(),
         playNext: vi.fn(),
         playPrevious: vi.fn(),
+        seek: vi.fn(),
+        previewVolume: vi.fn(),
         setVolume: vi.fn(),
         toggleMute: vi.fn(),
+        toggleShuffle: vi.fn(),
+        cycleRepeat: vi.fn(),
     }),
 }));
 

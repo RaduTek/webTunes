@@ -1,9 +1,9 @@
 import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerState } from '@/state/PlayerContext';
 import styles from './NowPlayingArtwork.module.css';
 
 export function NowPlayingArtwork() {
-    const { currentTrack } = usePlayer();
+    const { currentTrack } = usePlayerState();
 
     return (
         <div className={styles.frame}>

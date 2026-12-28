@@ -87,9 +87,11 @@ export function CoverFlow({
     const trackRef = useRef<HTMLDivElement | null>(null);
     const thumbRef = useRef<HTMLDivElement | null>(null);
     const cardRef = useRef<HTMLDivElement | null>(null);
+    const cardShadeRef = useRef<HTMLDivElement | null>(null);
     const captionRef = useRef<HTMLDivElement | null>(null);
 
     const itemNodesRef = useRef<Map<number, HTMLDivElement>>(new Map());
+    const itemShadeNodesRef = useRef<Map<number, HTMLDivElement>>(new Map());
 
     const [activeIndex, setActiveIndex] = useState(0);
     const [windowRange, setWindowRange] = useState<{ start: number; end: number }>({
@@ -248,8 +250,11 @@ export function CoverFlow({
             node.style.transform = flip
                 ? turn(placement.transform, flip.ease, flip.angle, m.coverSize, m.coverSize, 0)
                 : placement.transform;
-            node.style.filter =
-                placement.brightness < 0.999 ? `brightness(${placement.brightness})` : '';
+            const shade = itemShadeNodesRef.current.get(index);
+            if (shade) {
+                shade.style.opacity =
+                    placement.brightness < 0.999 ? (1 - placement.brightness).toFixed(3) : '0';
+            }
         });
 
         // The card is updated separately, as its cover may already be scrolled out of the window
@@ -278,8 +283,10 @@ export function CoverFlow({
             // Rise above the controls only while centered; otherwise stack like the cover
             cardNode.style.zIndex =
                 index === centerIndex ? '' : String(computeCoverZIndex(index, centerIndex, total));
-            cardNode.style.filter =
-                placement.brightness < 0.999 ? `brightness(${placement.brightness})` : '';
+            if (cardShadeRef.current) {
+                cardShadeRef.current.style.opacity =
+                    placement.brightness < 0.999 ? (1 - placement.brightness).toFixed(3) : '0';
+            }
         }
 
         // Fade caption out while flip card is open
@@ -935,6 +942,18 @@ export function CoverFlow({
                                     </div>
                                 )}
                             </div>
+
+                            <div
+                                className={styles.shade}
+                                aria-hidden="true"
+                                ref={(node) => {
+                                    if (node) {
+                                        itemShadeNodesRef.current.set(index, node);
+                                    } else {
+                                        itemShadeNodesRef.current.delete(index);
+                                    }
+                                }}
+                            />
                         </div>
                     );
                 })}
@@ -1021,6 +1040,7 @@ export function CoverFlow({
                                 })}
                             </ul>
                         )}
+                        <div ref={cardShadeRef} className={styles.cardShade} aria-hidden="true" />
                     </div>
                 )}
             </div>

@@ -144,6 +144,16 @@ export function useWheelSlider(options: UseWheelSliderOptions): WheelSlider {
                 return undefined;
             }
 
+            // Cache width via ResizeObserver so wheel events don't force synchronous layout.
+            let width = node.clientWidth;
+            const observer =
+                typeof ResizeObserver !== 'undefined'
+                    ? new ResizeObserver((entries) => {
+                          width = entries[0]?.contentRect.width ?? node.clientWidth;
+                      })
+                    : null;
+            observer?.observe(node);
+
             const handleWheel = (event: WheelEvent) => {
                 const { disabled, min, max, value, stepPer100Px } = optionsRef.current;
                 if (disabled || max <= min) {
@@ -151,7 +161,8 @@ export function useWheelSlider(options: UseWheelSliderOptions): WheelSlider {
                 }
 
                 const isNotch = isMouseWheelNotch(event);
-                const step = isNotch ? stepPer100Px : ((max - min) * 100) / node.clientWidth;
+                const trackWidth = width > 0 ? width : node.clientWidth;
+                const step = isNotch ? stepPer100Px : ((max - min) * 100) / trackWidth;
                 const delta = computeWheelSliderDelta(
                     isNotch ? event.deltaX : dampTouchpadDelta(event.deltaX),
                     isNotch ? event.deltaY : dampTouchpadDelta(event.deltaY),
@@ -174,7 +185,10 @@ export function useWheelSlider(options: UseWheelSliderOptions): WheelSlider {
             };
 
             node.addEventListener('wheel', handleWheel, { passive: false });
-            return () => node.removeEventListener('wheel', handleWheel);
+            return () => {
+                observer?.disconnect();
+                node.removeEventListener('wheel', handleWheel);
+            };
         },
         [moveTo],
     );

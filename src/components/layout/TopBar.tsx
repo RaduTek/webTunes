@@ -17,28 +17,17 @@ import {
     SearchIcon,
 } from '@/components/icons/ViewIcons';
 import { useWheelSlider } from '@/hooks/useWheelSlider';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions, usePlayerState, usePlayerVolume } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
 import { LcdDisplay } from './LcdDisplay';
 import styles from './TopBar.module.css';
 
-export function TopBar() {
-    const {
-        state,
-        currentTrack,
-        togglePlayPause,
-        playNext,
-        playPrevious,
-        previewVolume,
-        setVolume,
-        toggleMute,
-    } = usePlayer();
-    const { searchQuery, setSearchQuery } = useSource();
-    const { viewMode, setViewMode } = useViewMode();
-    const location = useLocation();
+function VolumeControl() {
+    const { volume, isMuted } = usePlayerVolume();
+    const { previewVolume, setVolume, toggleMute } = usePlayerActions();
 
-    const playerVolume = state.isMuted ? 0 : state.volume;
+    const playerVolume = isMuted ? 0 : volume;
     const volumeSlider = useWheelSlider({
         value: playerVolume,
         min: 0,
@@ -49,6 +38,67 @@ export function TopBar() {
         onCommit: setVolume,
     });
     const effectiveVolume = volumeSlider.value;
+
+    return (
+        <div className={styles.volumeGroup}>
+            <button
+                type="button"
+                className={styles.volumeIconBtn}
+                onClick={toggleMute}
+                title={isMuted ? 'Unmute' : 'Mute'}
+                aria-label={isMuted ? 'Unmute' : 'Mute'}
+            >
+                {effectiveVolume === 0 ? <VolumeMuteIcon /> : <VolumeLowIcon />}
+            </button>
+
+            <div ref={volumeSlider.wrapRef} className={styles.volumeTrackWrap}>
+                <div className={styles.volumeTrack}>
+                    <div
+                        className={styles.volumeTrackFilled}
+                        style={{
+                            transform: `scaleX(${effectiveVolume})`,
+                        }}
+                    />
+                </div>
+                <div
+                    className={styles.volumeKnobTrack}
+                    style={{
+                        transform: `translate3d(${effectiveVolume * 100}%, 0, 0)`,
+                    }}
+                >
+                    <div className={styles.volumeKnob} />
+                </div>
+                <input
+                    type="range"
+                    className={styles.volumeInput}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={effectiveVolume}
+                    {...volumeSlider.inputProps}
+                    aria-label="Volume"
+                />
+            </div>
+
+            <button
+                type="button"
+                className={styles.volumeIconBtn}
+                onClick={() => setVolume(1)}
+                title="Max Volume"
+                aria-label="Max Volume"
+            >
+                <VolumeHighIcon />
+            </button>
+        </div>
+    );
+}
+
+export function TopBar() {
+    const { currentTrack, isPlaying } = usePlayerState();
+    const { togglePlayPause, playNext, playPrevious } = usePlayerActions();
+    const { searchQuery, setSearchQuery } = useSource();
+    const { viewMode, setViewMode } = useViewMode();
+    const location = useLocation();
 
     const isAlbumsPage = location.pathname === '/music/albums';
     const isSourcesPage = location.pathname.startsWith('/sources');
@@ -73,14 +123,10 @@ export function TopBar() {
                         className={`${styles.transportBtn} ${styles.playBtn}`}
                         onClick={togglePlayPause}
                         disabled={!currentTrack}
-                        title={state.isPlaying ? 'Pause' : 'Play'}
-                        aria-label={state.isPlaying ? 'Pause' : 'Play'}
+                        title={isPlaying ? 'Pause' : 'Play'}
+                        aria-label={isPlaying ? 'Pause' : 'Play'}
                     >
-                        {state.isPlaying ? (
-                            <PauseIcon />
-                        ) : (
-                            <PlayIcon className={styles.playGlyph} />
-                        )}
+                        {isPlaying ? <PauseIcon /> : <PlayIcon className={styles.playGlyph} />}
                     </button>
 
                     <button
@@ -95,54 +141,7 @@ export function TopBar() {
                     </button>
                 </div>
 
-                <div className={styles.volumeGroup}>
-                    <button
-                        type="button"
-                        className={styles.volumeIconBtn}
-                        onClick={toggleMute}
-                        title={state.isMuted ? 'Unmute' : 'Mute'}
-                        aria-label={state.isMuted ? 'Unmute' : 'Mute'}
-                    >
-                        {effectiveVolume === 0 ? <VolumeMuteIcon /> : <VolumeLowIcon />}
-                    </button>
-
-                    <div ref={volumeSlider.wrapRef} className={styles.volumeTrackWrap}>
-                        <div className={styles.volumeTrack}>
-                            <div
-                                className={styles.volumeTrackFilled}
-                                style={{
-                                    width: `calc(${effectiveVolume} * (100% - 13px) + 6.5px)`,
-                                }}
-                            />
-                        </div>
-                        <div
-                            className={styles.volumeKnob}
-                            style={{
-                                left: `calc(${effectiveVolume} * (100% - 13px))`,
-                            }}
-                        />
-                        <input
-                            type="range"
-                            className={styles.volumeInput}
-                            min={0}
-                            max={1}
-                            step={0.01}
-                            value={effectiveVolume}
-                            {...volumeSlider.inputProps}
-                            aria-label="Volume"
-                        />
-                    </div>
-
-                    <button
-                        type="button"
-                        className={styles.volumeIconBtn}
-                        onClick={() => setVolume(1)}
-                        title="Max Volume"
-                        aria-label="Max Volume"
-                    >
-                        <VolumeHighIcon />
-                    </button>
-                </div>
+                <VolumeControl />
             </div>
 
             <LcdDisplay />

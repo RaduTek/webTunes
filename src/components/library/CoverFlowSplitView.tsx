@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CoverFlow } from '@/components/library/CoverFlow';
 import { TrackTable } from '@/components/library/TrackTable';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions, usePlayerState } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import type { Album, Track } from '@/types/media';
 import styles from './CoverFlowSplitView.module.css';
@@ -63,7 +63,8 @@ export function CoverFlowSplitView({
     emptyMessage,
 }: CoverFlowSplitViewProps) {
     const { provider } = useSource();
-    const { currentTrack, playTrack } = usePlayer();
+    const { currentTrack } = usePlayerState();
+    const { playTrack } = usePlayerActions();
     const navigate = useNavigate();
 
     const containerRef = useRef<HTMLDivElement | null>(null);

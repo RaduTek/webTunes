@@ -8,7 +8,6 @@
     padding: 4px 0;
     list-style: none;
     background: var(--wt-menu-bg);
-    backdrop-filter: blur(8px);
     border-radius: 5px;
     box-shadow: var(--wt-menu-shadow);
     color: var(--wt-menu-text);
@@ -17,6 +16,7 @@
     cursor: default;
     user-select: none;
     outline: none;
+    contain: layout style;
 }
 
 .item {

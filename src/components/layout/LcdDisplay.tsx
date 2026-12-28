@@ -1,30 +1,89 @@
 import { useState } from 'react';
 import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { useWheelSlider } from '@/hooks/useWheelSlider';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions, usePlayerState, usePlayerTime } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
+import type { Track } from '@/types/media';
 import { formatDuration, formatRemainingTime } from '@/utils/format';
 import styles from './LcdDisplay.module.css';
 
-export function LcdDisplay() {
-    const { state, currentTrack, seek } = usePlayer();
-    const { activeSourceConfig } = useSource();
+function LcdScrubber({ track }: { track: Track }) {
+    const { currentTime, duration } = usePlayerTime();
+    const { seek } = usePlayerActions();
     const [showTotalDuration, setShowTotalDuration] = useState(false);
 
-    const effectiveDuration =
-        state.duration > 0 ? state.duration : (currentTrack?.durationSeconds ?? 0);
+    const effectiveDuration = duration > 0 ? duration : track.durationSeconds;
     const scrubber = useWheelSlider({
-        value: state.currentTime,
+        value: currentTime,
         min: 0,
         max: effectiveDuration,
         stepPer100Px: Math.max(1.5, Math.min(6, effectiveDuration * 0.025)),
-        disabled: !currentTrack || effectiveDuration <= 0,
-        resetKey: currentTrack ? `${currentTrack.sourceId}:${currentTrack.id}` : undefined,
+        disabled: effectiveDuration <= 0,
+        resetKey: `${track.sourceId}:${track.id}`,
         onCommit: seek,
     });
     const displayTime = scrubber.value;
     const progressRatio =
         effectiveDuration > 0 ? Math.min(1, Math.max(0, displayTime / effectiveDuration)) : 0;
+
+    return (
+        <div className={styles.scrubberRow}>
+            <span className={styles.timeLabel}>{formatDuration(displayTime)}</span>
+
+            <div ref={scrubber.wrapRef} className={styles.scrubberTrackWrap}>
+                <div className={styles.scrubberTrack}>
+                    <div
+                        className={styles.scrubberFill}
+                        style={{
+                            transform: `scaleX(${progressRatio})`,
+                        }}
+                    />
+                </div>
+                <div
+                    className={styles.scrubberThumbTrack}
+                    style={{
+                        transform: `translate3d(${progressRatio * 100}%, 0, 0)`,
+                    }}
+                >
+                    <svg
+                        className={styles.scrubberThumb}
+                        viewBox="0 0 7 7"
+                        width="7"
+                        height="7"
+                        aria-hidden="true"
+                    >
+                        <polygon points="3.5,0 7,3.5 3.5,7 0,3.5" fill="#ffffff" />
+                    </svg>
+                </div>
+                <input
+                    type="range"
+                    className={styles.scrubberInput}
+                    min={0}
+                    max={effectiveDuration || 1}
+                    step={0.1}
+                    value={Math.min(displayTime, effectiveDuration || 1)}
+                    {...scrubber.inputProps}
+                    aria-label="Seek track position"
+                />
+            </div>
+
+            <button
+                type="button"
+                className={styles.timeButton}
+                onClick={() => setShowTotalDuration((prev) => !prev)}
+                title="Toggle remaining / total time"
+            >
+                {showTotalDuration
+                    ? formatDuration(effectiveDuration)
+                    : formatRemainingTime(displayTime, effectiveDuration)}
+            </button>
+        </div>
+    );
+}
+
+export function LcdDisplay() {
+    const { currentTrack, error } = usePlayerState();
+    const { activeSourceConfig } = useSource();
 
     if (!currentTrack) {
         return (
@@ -54,58 +113,12 @@ export function LcdDisplay() {
                 </div>
             </div>
 
-            {state.error ? (
+            {error ? (
                 <div className={styles.errorText} role="alert">
-                    {state.error}
+                    {error}
                 </div>
             ) : (
-                <div className={styles.scrubberRow}>
-                    <span className={styles.timeLabel}>{formatDuration(displayTime)}</span>
-
-                    <div ref={scrubber.wrapRef} className={styles.scrubberTrackWrap}>
-                        <div className={styles.scrubberTrack}>
-                            <div
-                                className={styles.scrubberFill}
-                                style={{
-                                    width: `calc(${progressRatio} * (100% - 7px) + 3.5px)`,
-                                }}
-                            />
-                        </div>
-                        <svg
-                            className={styles.scrubberThumb}
-                            style={{
-                                left: `calc(${progressRatio} * (100% - 7px))`,
-                            }}
-                            viewBox="0 0 7 7"
-                            width="7"
-                            height="7"
-                            aria-hidden="true"
-                        >
-                            <polygon points="3.5,0 7,3.5 3.5,7 0,3.5" fill="#ffffff" />
-                        </svg>
-                        <input
-                            type="range"
-                            className={styles.scrubberInput}
-                            min={0}
-                            max={effectiveDuration || 1}
-                            step={0.1}
-                            value={Math.min(displayTime, effectiveDuration || 1)}
-                            {...scrubber.inputProps}
-                            aria-label="Seek track position"
-                        />
-                    </div>
-
-                    <button
-                        type="button"
-                        className={styles.timeButton}
-                        onClick={() => setShowTotalDuration((prev) => !prev)}
-                        title="Toggle remaining / total time"
-                    >
-                        {showTotalDuration
-                            ? formatDuration(effectiveDuration)
-                            : formatRemainingTime(displayTime, effectiveDuration)}
-                    </button>
-                </div>
+                <LcdScrubber track={currentTrack} />
             )}
         </div>
     );

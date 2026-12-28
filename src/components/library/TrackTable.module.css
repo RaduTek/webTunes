@@ -4,12 +4,14 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    contain: strict;
     background: var(--wt-content-bg);
 }
 
 .headerWrap {
     flex-shrink: 0;
     overflow: hidden;
+    contain: layout style;
     background: var(--wt-table-header-bg);
     border-bottom: 1px solid var(--wt-table-header-border);
 }
@@ -18,6 +20,8 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    touch-action: pan-x pan-y;
+    contain: strict;
     background: var(--wt-content-bg);
 }
 
@@ -96,7 +100,8 @@
     cursor: default;
 }
 
-.row:nth-child(odd) {
+.rowOdd,
+.albumGroup .row:nth-child(odd) {
     background: var(--wt-row-odd-bg);
 }
 
@@ -105,10 +110,16 @@
 }
 
 .selectedRow,
-.selectedRow:nth-child(odd),
+.selectedRow.rowOdd,
+.albumGroup .selectedRow:nth-child(odd),
 .selectedRow:hover {
     background: var(--wt-selection-bg);
     color: var(--wt-selection-text);
+}
+
+.virtualSpacer td {
+    padding: 0;
+    border: 0;
 }
 
 .row:focus {

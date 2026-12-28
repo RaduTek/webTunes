@@ -7,7 +7,7 @@ import queueShowGlyph from '@/assets/glyphs/queue-show.svg';
 import repeatOneGlyph from '@/assets/glyphs/repeat-one.svg';
 import repeatGlyph from '@/assets/glyphs/repeat.svg';
 import shuffleGlyph from '@/assets/glyphs/shuffle.svg';
-import { usePlayer } from '@/state/PlayerContext';
+import { usePlayerActions, usePlayerState } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { formatLibrarySummary } from '@/utils/format';
 import { GlyphButton } from './GlyphButton';
@@ -26,16 +26,13 @@ export function StatusBar({
     showQueue,
     onToggleQueue,
 }: StatusBarProps) {
-    const { state, toggleShuffle, cycleRepeat } = usePlayer();
+    const { shuffle, repeat } = usePlayerState();
+    const { toggleShuffle, cycleRepeat } = usePlayerActions();
     const { statusSummary, activeSourceConfig } = useSource();
     const navigate = useNavigate();
 
     const repeatTitle =
-        state.repeat === 'off'
-            ? 'Repeat: Off'
-            : state.repeat === 'all'
-              ? 'Repeat: All'
-              : 'Repeat: One';
+        repeat === 'off' ? 'Repeat: Off' : repeat === 'all' ? 'Repeat: All' : 'Repeat: One';
 
     return (
         <footer className={styles.statusBar}>
@@ -47,20 +44,20 @@ export function StatusBar({
                 />
                 <GlyphButton
                     glyph={shuffleGlyph}
-                    selected={state.shuffle}
+                    selected={shuffle}
                     onClick={toggleShuffle}
-                    title={state.shuffle ? 'Shuffle: On' : 'Shuffle: Off'}
+                    title={shuffle ? 'Shuffle: On' : 'Shuffle: Off'}
                     aria-label="Toggle Shuffle"
-                    aria-pressed={state.shuffle}
+                    aria-pressed={shuffle}
                 />
                 <GlyphButton
-                    glyph={state.repeat === 'one' ? repeatOneGlyph : repeatGlyph}
+                    glyph={repeat === 'one' ? repeatOneGlyph : repeatGlyph}
                     width={30}
-                    selected={state.repeat !== 'off'}
+                    selected={repeat !== 'off'}
                     onClick={cycleRepeat}
                     title={repeatTitle}
                     aria-label={repeatTitle}
-                    aria-pressed={state.repeat !== 'off'}
+                    aria-pressed={repeat !== 'off'}
                 />
                 <GlyphButton
                     glyph={showArtwork ? artworkHideGlyph : artworkShowGlyph}

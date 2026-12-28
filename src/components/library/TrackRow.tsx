@@ -30,6 +30,8 @@ interface TrackRowProps {
     track: Track;
     /** Set on the first row of an album group, which carries the cover for all of them. */
     artworkGroup?: AlbumTrackGroup;
+    /** Explicit odd-row stripe for virtualized flat lists where DOM position shifts. */
+    isOdd?: boolean;
     isSelected: boolean;
     isTabStop: boolean;
     playback: 'playing' | 'paused' | null;
@@ -47,6 +49,7 @@ interface TrackRowProps {
 export const TrackRow = memo(function TrackRow({
     track,
     artworkGroup,
+    isOdd = false,
     isSelected,
     isTabStop,
     playback,
@@ -65,7 +68,7 @@ export const TrackRow = memo(function TrackRow({
                     rowRefs.current.delete(track.id);
                 }
             }}
-            className={`${styles.row} ${isSelected ? styles.selectedRow : ''}`}
+            className={`${styles.row} ${isOdd ? styles.rowOdd : ''} ${isSelected ? styles.selectedRow : ''}`}
             tabIndex={isTabStop ? 0 : -1}
             {...queueDragSource({ kind: 'tracks', tracks: [track] }, track.title)}
             aria-selected={isSelected}
