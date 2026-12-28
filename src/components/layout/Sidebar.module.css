@@ -1,12 +1,17 @@
 .sidebar {
     background: var(--wt-sidebar-bg);
     height: 100%;
-    overflow-y: auto;
-    /* No top padding or section gaps: every sidebar row sits on the track table's row grid */
-    padding: 0 0 12px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
+}
+
+.scroller {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* No top padding or section gaps: every sidebar row sits on the track table's row grid */
+    padding: 0 0 12px;
 }
 
 .section {

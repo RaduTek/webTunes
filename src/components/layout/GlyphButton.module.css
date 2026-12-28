@@ -1,0 +1,34 @@
+.button {
+    --glyph-fill: var(--wt-glyph-fill);
+    height: 20px;
+    flex-shrink: 0;
+    border-radius: 3px;
+}
+
+.selected {
+    --glyph-fill: var(--wt-glyph-fill-selected);
+}
+
+.button:active {
+    --glyph-fill: var(--wt-glyph-fill-pressed);
+}
+
+.selected:active {
+    --glyph-fill: var(--wt-glyph-fill-selected-pressed);
+}
+
+.shadow {
+    display: block;
+    filter: drop-shadow(0 1px 0 var(--wt-glyph-emboss));
+}
+
+.button:active .shadow {
+    filter: drop-shadow(0 0 2px var(--wt-glyph-glow)) drop-shadow(0 1px 0 var(--wt-glyph-emboss));
+}
+
+.glyph {
+    display: block;
+    height: 20px;
+    background: var(--glyph-fill);
+    mask: var(--glyph) center / 100% 100% no-repeat;
+}

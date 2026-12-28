@@ -7,10 +7,26 @@ import styles from './AppShell.module.css';
 const DEFAULT_SIDEBAR_WIDTH = 185;
 const MIN_SIDEBAR_WIDTH = 150;
 const MAX_SIDEBAR_WIDTH = 320;
+const STORAGE_ARTWORK_KEY = 'webtunes.showArtwork.v1';
 
 export function AppShell({ children }: { children: ReactNode }) {
     const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
     const draggingRef = useRef(false);
+    const [showArtwork, setShowArtwork] = useState(() => {
+        try {
+            return localStorage.getItem(STORAGE_ARTWORK_KEY) === 'true';
+        } catch {
+            return false;
+        }
+    });
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(STORAGE_ARTWORK_KEY, String(showArtwork));
+        } catch {
+            // Ignore storage errors.
+        }
+    }, [showArtwork]);
 
     const handleMouseMove = useCallback((event: MouseEvent) => {
         if (!draggingRef.current) {
@@ -45,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className={styles.shell}>
             <TopBar />
             <div className={styles.body}>
-                <Sidebar width={sidebarWidth} />
+                <Sidebar width={sidebarWidth} showArtwork={showArtwork} />
                 <div
                     className={styles.resizer}
                     onMouseDown={startResizing}
@@ -55,7 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 />
                 <main className={styles.innerFrame}>{children}</main>
             </div>
-            <StatusBar />
+            <StatusBar
+                showArtwork={showArtwork}
+                onToggleArtwork={() => setShowArtwork((shown) => !shown)}
+            />
         </div>
     );
 }

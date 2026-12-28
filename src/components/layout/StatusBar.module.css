@@ -14,41 +14,9 @@
 .leftControls {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 10px;
+    padding-left: 10px;
     min-width: 140px;
-}
-
-.iconBtn {
-    position: relative;
-    width: 24px;
-    height: 18px;
-    border-radius: 3px;
-    border: 1px solid transparent;
-    color: #3f3f3f;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.iconBtn:hover {
-    border-color: #9b9b9b;
-    background: rgba(255, 255, 255, 0.35);
-}
-
-.activeBtn {
-    color: var(--wt-accent);
-    background: rgba(56, 117, 215, 0.14);
-    border-color: rgba(56, 117, 215, 0.45);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
-}
-
-.repeatBadge {
-    position: absolute;
-    right: 1px;
-    bottom: 0;
-    font-size: 8px;
-    font-weight: 700;
-    line-height: 1;
 }
 
 .centerTotals {

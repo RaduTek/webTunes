@@ -12,6 +12,7 @@ import type { Track } from '@/types/media';
 import type { PlayerState } from '@/types/player';
 import { useSource } from './SourceContext';
 import { INITIAL_PLAYER_STATE, playerReducer } from './playerReducer';
+import { loadPlayerSettings, savePlayerSettings } from './playerSettingsStorage';
 
 interface PlayerContextValue {
     state: PlayerState;
@@ -33,7 +34,10 @@ const PlayerContext = createContext<PlayerContextValue | null>(null);
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
     const { provider } = useSource();
-    const [state, dispatch] = useReducer(playerReducer, INITIAL_PLAYER_STATE);
+    const [state, dispatch] = useReducer(playerReducer, INITIAL_PLAYER_STATE, (initial) => ({
+        ...initial,
+        ...loadPlayerSettings(),
+    }));
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const loadedTrackKeyRef = useRef<string | null>(null);
     const blobUrlRef = useRef<string | null>(null);
@@ -135,6 +139,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
         audio.volume = state.isMuted ? 0 : state.volume;
     }, [state.volume, state.isMuted]);
+
+    useEffect(() => {
+        savePlayerSettings({
+            volume: state.volume,
+            isMuted: state.isMuted,
+            shuffle: state.shuffle,
+            repeat: state.repeat,
+        });
+    }, [state.volume, state.isMuted, state.shuffle, state.repeat]);
 
     // Attach HTML5 audio event listeners
     useEffect(() => {

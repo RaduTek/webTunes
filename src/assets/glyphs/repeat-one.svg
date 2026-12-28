@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20" viewBox="0 0 30 20">
+    <mask id="badge" maskUnits="userSpaceOnUse" x="0" y="0" width="30" height="20">
+        <path fill="#fff" d="M0 0h30v20H0z"/>
+        <circle cx="10.5" cy="12.5" r="6.5"/>
+    </mask>
+    <path mask="url(#badge)" d="M6 11V9c0-3 2-5 5-5h8V2l5 3.5L19 9V7h-8c-1.200 0-2 1-2 2.500V11zM24 8v2c0 3-2 5-5 5h-8v2l-5-3.500 5-3.500v2h8c1.200 0 2-1 2-2.500V8z"/>
+    <path fill-rule="evenodd" d="M5 12.500a5.500 5.500 0 1 0 11 0a5.500 5.500 0 1 0-11 0zM9 10.700l1.500-1.200H12v6h-2v-3.800l-1 .500z"/>
+</svg>
