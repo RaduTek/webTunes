@@ -16,7 +16,8 @@
 }
 
 .paneHeader {
-    height: var(--wt-table-header-height);
+    height: var(--wt-table-row-height);
+    flex-shrink: 0;
     padding: 0 10px;
     background: var(--wt-table-header-bg);
     border-bottom: 1px solid var(--wt-table-header-border);
@@ -33,7 +34,7 @@
 }
 
 .genreItem {
-    height: 24px;
+    height: var(--wt-table-row-height);
     padding: 0 10px;
     display: flex;
     align-items: center;

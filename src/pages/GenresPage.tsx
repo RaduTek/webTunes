@@ -29,12 +29,7 @@ export function GenresPage() {
                 if (cancelled) {
                     return;
                 }
-                setGenres(loaded);
-                if (!genreName && loaded.length > 0) {
-                    navigate(`/music/genres/${encodeURIComponent(loaded[0].name)}`, {
-                        replace: true,
-                    });
-                }
+                setGenres(loaded.filter((genre) => genre.trackCount > 0));
             })
             .catch(() => {
                 if (!cancelled) {
@@ -50,7 +45,13 @@ export function GenresPage() {
         return () => {
             cancelled = true;
         };
-    }, [provider, genreName, navigate]);
+    }, [provider]);
+
+    useEffect(() => {
+        if (!loadingGenres && !genreName && genres.length > 0) {
+            navigate(`/music/genres/${encodeURIComponent(genres[0].name)}`, { replace: true });
+        }
+    }, [loadingGenres, genres, genreName, navigate]);
 
     useEffect(() => {
         if (!genreName) {
