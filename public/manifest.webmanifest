@@ -1,0 +1,18 @@
+{
+    "name": "webTunes",
+    "short_name": "webTunes",
+    "description": "A modular, iTunes 10-inspired web media player and library manager.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "theme_color": "#ececec",
+    "background_color": "#ececec",
+    "icons": [
+        {
+            "src": "./icons/webtunes-icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

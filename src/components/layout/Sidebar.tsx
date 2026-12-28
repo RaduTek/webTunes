@@ -1,0 +1,139 @@
+import { NavLink, useNavigate } from 'react-router-dom';
+import {
+    AlbumsIcon,
+    ArtistsIcon,
+    GenresIcon,
+    MusicNoteIcon,
+    PlaylistIcon,
+    PlusIcon,
+    ServerSourceIcon,
+} from '@/components/icons/SidebarIcons';
+import { useSource } from '@/state/SourceContext';
+import styles from './Sidebar.module.css';
+
+interface SidebarProps {
+    width: number;
+}
+
+export function Sidebar({ width }: SidebarProps) {
+    const { sources, activeSourceId, playlists, selectSource } = useSource();
+    const navigate = useNavigate();
+
+    const handleSourceClick = (sourceId: string) => {
+        selectSource(sourceId);
+        navigate('/music/songs');
+    };
+
+    return (
+        <aside className={styles.sidebar} style={{ width }} aria-label="Library navigation">
+            <section className={styles.section}>
+                <h2 className={styles.sectionHeader}>LIBRARY</h2>
+                <ul className={styles.navList}>
+                    <li>
+                        <NavLink
+                            to="/music/songs"
+                            className={({ isActive }) =>
+                                `${styles.navItem} ${isActive ? styles.active : ''}`
+                            }
+                        >
+                            <MusicNoteIcon className={styles.icon} />
+                            <span className={styles.label}>Music</span>
+                        </NavLink>
+                    </li>
+                    <li>
+                        <NavLink
+                            to="/music/albums"
+                            className={({ isActive }) =>
+                                `${styles.navItem} ${isActive ? styles.active : ''}`
+                            }
+                        >
+                            <AlbumsIcon className={styles.icon} />
+                            <span className={styles.label}>Albums</span>
+                        </NavLink>
+                    </li>
+                    <li>
+                        <NavLink
+                            to="/music/artists"
+                            className={({ isActive }) =>
+                                `${styles.navItem} ${isActive ? styles.active : ''}`
+                            }
+                        >
+                            <ArtistsIcon className={styles.icon} />
+                            <span className={styles.label}>Artists</span>
+                        </NavLink>
+                    </li>
+                    <li>
+                        <NavLink
+                            to="/music/genres"
+                            className={({ isActive }) =>
+                                `${styles.navItem} ${isActive ? styles.active : ''}`
+                            }
+                        >
+                            <GenresIcon className={styles.icon} />
+                            <span className={styles.label}>Genres</span>
+                        </NavLink>
+                    </li>
+                </ul>
+            </section>
+
+            <section className={styles.section}>
+                <h2 className={styles.sectionHeader}>SOURCES</h2>
+                <ul className={styles.navList}>
+                    {sources.map((source) => {
+                        const isSelected = source.id === activeSourceId;
+                        return (
+                            <li key={source.id}>
+                                <button
+                                    type="button"
+                                    className={`${styles.navItem} ${styles.sourceBtn}`}
+                                    onClick={() => handleSourceClick(source.id)}
+                                    title={source.serverUrl || 'Built-in offline demo catalog'}
+                                >
+                                    <ServerSourceIcon className={styles.icon} />
+                                    <span className={styles.label}>{source.name}</span>
+                                    {isSelected && (
+                                        <span className={styles.activeDot} title="Active source" />
+                                    )}
+                                </button>
+                            </li>
+                        );
+                    })}
+                    <li>
+                        <NavLink
+                            to="/sources"
+                            className={({ isActive }) =>
+                                `${styles.navItem} ${isActive ? styles.active : ''}`
+                            }
+                        >
+                            <PlusIcon className={styles.icon} />
+                            <span className={styles.label}>Manage Sources...</span>
+                        </NavLink>
+                    </li>
+                </ul>
+            </section>
+
+            <section className={styles.section}>
+                <h2 className={styles.sectionHeader}>PLAYLISTS</h2>
+                {playlists.length === 0 ? (
+                    <p className={styles.emptyHint}>No playlists</p>
+                ) : (
+                    <ul className={styles.navList}>
+                        {playlists.map((playlist) => (
+                            <li key={playlist.id}>
+                                <NavLink
+                                    to={`/playlists/${encodeURIComponent(playlist.id)}`}
+                                    className={({ isActive }) =>
+                                        `${styles.navItem} ${isActive ? styles.active : ''}`
+                                    }
+                                >
+                                    <PlaylistIcon className={styles.icon} />
+                                    <span className={styles.label}>{playlist.name}</span>
+                                </NavLink>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+        </aside>
+    );
+}

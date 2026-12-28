@@ -1,0 +1,372 @@
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useReducer,
+    useRef,
+    type ReactNode,
+} from 'react';
+import type { Track } from '@/types/media';
+import type { PlayerState } from '@/types/player';
+import { useSource } from './SourceContext';
+import { INITIAL_PLAYER_STATE, playerReducer } from './playerReducer';
+
+interface PlayerContextValue {
+    state: PlayerState;
+    currentTrack: Track | null;
+    playTrack: (track: Track, queue?: Track[]) => void;
+    togglePlayPause: () => void;
+    playNext: () => void;
+    playPrevious: () => void;
+    seek: (timeSeconds: number) => void;
+    setVolume: (volume: number) => void;
+    toggleMute: () => void;
+    toggleShuffle: () => void;
+    cycleRepeat: () => void;
+}
+
+const PlayerContext = createContext<PlayerContextValue | null>(null);
+
+export function PlayerProvider({ children }: { children: ReactNode }) {
+    const { provider } = useSource();
+    const [state, dispatch] = useReducer(playerReducer, INITIAL_PLAYER_STATE);
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+    const loadedTrackKeyRef = useRef<string | null>(null);
+    const blobUrlRef = useRef<string | null>(null);
+    const fetchAbortRef = useRef<AbortController | null>(null);
+    const usedAuthFallbackRef = useRef(false);
+    const currentTrackRef = useRef<Track | null>(null);
+
+    const currentTrack =
+        state.currentIndex >= 0 && state.currentIndex < state.queue.length
+            ? state.queue[state.currentIndex]
+            : null;
+    currentTrackRef.current = currentTrack;
+
+    const revokeActiveBlobUrl = useCallback(() => {
+        if (blobUrlRef.current) {
+            URL.revokeObjectURL(blobUrlRef.current);
+            blobUrlRef.current = null;
+        }
+    }, []);
+
+    if (!audioRef.current && typeof Audio !== 'undefined') {
+        audioRef.current = new Audio();
+        audioRef.current.preload = 'auto';
+    }
+
+    // Load new track audio source whenever currentTrack changes
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) {
+            return;
+        }
+
+        if (!currentTrack) {
+            fetchAbortRef.current?.abort();
+            fetchAbortRef.current = null;
+            revokeActiveBlobUrl();
+            audio.pause();
+            audio.removeAttribute('src');
+            loadedTrackKeyRef.current = null;
+            usedAuthFallbackRef.current = false;
+            return;
+        }
+
+        const trackKey = `${currentTrack.sourceId}:${currentTrack.id}`;
+        if (loadedTrackKeyRef.current !== trackKey) {
+            fetchAbortRef.current?.abort();
+            fetchAbortRef.current = null;
+            revokeActiveBlobUrl();
+            loadedTrackKeyRef.current = trackKey;
+            usedAuthFallbackRef.current = false;
+            const streamUrl = provider.getStreamUrl(currentTrack);
+            audio.src = streamUrl;
+            audio.currentTime = 0;
+
+            if (state.isPlaying) {
+                void audio.play().catch(() => {
+                    // Errors from <audio> loading are handled by the 'error' listener (including auth fallback).
+                });
+            }
+
+            if (provider.reportPlaybackState) {
+                void provider.reportPlaybackState(currentTrack, 'start', 0, !state.isPlaying);
+            }
+        }
+    }, [currentTrack, provider, revokeActiveBlobUrl, state.isPlaying]);
+
+    useEffect(() => {
+        return () => {
+            fetchAbortRef.current?.abort();
+            revokeActiveBlobUrl();
+        };
+    }, [revokeActiveBlobUrl]);
+
+    // Sync play/pause state to <audio> element
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio || !currentTrack || state.isLoading) {
+            return;
+        }
+        if (state.isPlaying && audio.paused) {
+            void audio.play().catch((err: unknown) => {
+                if (err instanceof DOMException && err.name === 'AbortError') {
+                    return;
+                }
+                const message =
+                    err instanceof Error ? err.message : 'Unable to resume audio playback.';
+                dispatch({ type: 'SET_ERROR', error: message });
+            });
+        } else if (!state.isPlaying && !audio.paused) {
+            audio.pause();
+        }
+    }, [state.isPlaying, state.isLoading, currentTrack]);
+
+    // Sync volume & mute to <audio>
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) {
+            return;
+        }
+        audio.volume = state.isMuted ? 0 : state.volume;
+    }, [state.volume, state.isMuted]);
+
+    // Attach HTML5 audio event listeners
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) {
+            return;
+        }
+
+        const handleTimeUpdate = () => {
+            dispatch({ type: 'SET_TIME', currentTime: audio.currentTime });
+        };
+
+        const handleLoadedMetadata = () => {
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+                dispatch({ type: 'SET_DURATION', duration: audio.duration });
+            }
+            dispatch({ type: 'SET_LOADING', isLoading: false });
+        };
+
+        const handleCanPlay = () => {
+            dispatch({ type: 'SET_LOADING', isLoading: false });
+        };
+
+        const handleEnded = () => {
+            if (state.repeat === 'one') {
+                audio.currentTime = 0;
+                void audio.play().catch(() => undefined);
+                dispatch({ type: 'SET_TIME', currentTime: 0 });
+                return;
+            }
+            dispatch({ type: 'NEXT_TRACK', autoAdvance: true });
+        };
+
+        const handleError = () => {
+            const activeTrack = currentTrackRef.current;
+            if (activeTrack && !usedAuthFallbackRef.current && provider.fetchStreamBlobUrl) {
+                usedAuthFallbackRef.current = true;
+                dispatch({ type: 'SET_LOADING', isLoading: true });
+                const controller = new AbortController();
+                fetchAbortRef.current = controller;
+
+                void provider
+                    .fetchStreamBlobUrl(activeTrack, controller.signal)
+                    .then((blobUrl) => {
+                        if (controller.signal.aborted) {
+                            URL.revokeObjectURL(blobUrl);
+                            return;
+                        }
+                        revokeActiveBlobUrl();
+                        blobUrlRef.current = blobUrl;
+                        audio.src = blobUrl;
+                        audio.currentTime = 0;
+                        return audio.play();
+                    })
+                    .catch((err: unknown) => {
+                        if (controller.signal.aborted) {
+                            return;
+                        }
+                        const message =
+                            err instanceof Error
+                                ? err.message
+                                : 'Could not decode or load the audio stream.';
+                        dispatch({ type: 'SET_ERROR', error: message });
+                    });
+                return;
+            }
+
+            dispatch({
+                type: 'SET_ERROR',
+                error: 'Could not decode or load the audio stream.',
+            });
+        };
+
+        audio.addEventListener('timeupdate', handleTimeUpdate);
+        audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+        audio.addEventListener('canplay', handleCanPlay);
+        audio.addEventListener('ended', handleEnded);
+        audio.addEventListener('error', handleError);
+
+        return () => {
+            audio.removeEventListener('timeupdate', handleTimeUpdate);
+            audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+            audio.removeEventListener('canplay', handleCanPlay);
+            audio.removeEventListener('ended', handleEnded);
+            audio.removeEventListener('error', handleError);
+        };
+    }, [provider, revokeActiveBlobUrl, state.repeat]);
+
+    // MediaSession metadata & hardware key integration
+    useEffect(() => {
+        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+            return;
+        }
+        if (!currentTrack) {
+            navigator.mediaSession.metadata = null;
+            return;
+        }
+
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: currentTrack.title,
+            artist: currentTrack.artist,
+            album: currentTrack.album,
+            artwork: currentTrack.artworkUrl
+                ? [{ src: currentTrack.artworkUrl, sizes: '300x300', type: 'image/png' }]
+                : [],
+        });
+
+        navigator.mediaSession.setActionHandler('play', () =>
+            dispatch({ type: 'SET_PLAYING', isPlaying: true }),
+        );
+        navigator.mediaSession.setActionHandler('pause', () =>
+            dispatch({ type: 'SET_PLAYING', isPlaying: false }),
+        );
+        navigator.mediaSession.setActionHandler('previoustrack', () =>
+            dispatch({ type: 'PREV_TRACK' }),
+        );
+        navigator.mediaSession.setActionHandler('nexttrack', () =>
+            dispatch({ type: 'NEXT_TRACK' }),
+        );
+    }, [currentTrack]);
+
+    // Spacebar play/pause shortcut outside form inputs
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+            if (event.code === 'Space' && currentTrack) {
+                event.preventDefault();
+                dispatch({ type: 'SET_PLAYING', isPlaying: !state.isPlaying });
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [currentTrack, state.isPlaying]);
+
+    const playTrack = useCallback((track: Track, queue?: Track[]) => {
+        const targetQueue = queue && queue.length > 0 ? queue : [track];
+        const foundIndex = targetQueue.findIndex((item) => item.id === track.id);
+        const startIndex = foundIndex >= 0 ? foundIndex : 0;
+        const resolvedQueue = foundIndex >= 0 ? targetQueue : [track, ...targetQueue];
+        dispatch({ type: 'PLAY_QUEUE', queue: resolvedQueue, startIndex });
+    }, []);
+
+    const togglePlayPause = useCallback(() => {
+        if (!currentTrack) {
+            return;
+        }
+        dispatch({ type: 'SET_PLAYING', isPlaying: !state.isPlaying });
+    }, [currentTrack, state.isPlaying]);
+
+    const playNext = useCallback(() => {
+        dispatch({ type: 'NEXT_TRACK' });
+    }, []);
+
+    const playPrevious = useCallback(() => {
+        const audio = audioRef.current;
+        if (audio && audio.currentTime > 3) {
+            audio.currentTime = 0;
+            dispatch({ type: 'SET_TIME', currentTime: 0 });
+            return;
+        }
+        dispatch({ type: 'PREV_TRACK' });
+    }, []);
+
+    const seek = useCallback((timeSeconds: number) => {
+        const audio = audioRef.current;
+        if (!audio) {
+            return;
+        }
+        const clamped = Math.max(0, Math.min(timeSeconds, audio.duration || timeSeconds));
+        audio.currentTime = clamped;
+        dispatch({ type: 'SET_TIME', currentTime: clamped });
+    }, []);
+
+    const setVolume = useCallback((volume: number) => {
+        dispatch({ type: 'SET_VOLUME', volume });
+    }, []);
+
+    const toggleMute = useCallback(() => {
+        dispatch({ type: 'TOGGLE_MUTE' });
+    }, []);
+
+    const toggleShuffle = useCallback(() => {
+        dispatch({ type: 'TOGGLE_SHUFFLE' });
+    }, []);
+
+    const cycleRepeat = useCallback(() => {
+        dispatch({ type: 'CYCLE_REPEAT' });
+    }, []);
+
+    const value = useMemo<PlayerContextValue>(
+        () => ({
+            state,
+            currentTrack,
+            playTrack,
+            togglePlayPause,
+            playNext,
+            playPrevious,
+            seek,
+            setVolume,
+            toggleMute,
+            toggleShuffle,
+            cycleRepeat,
+        }),
+        [
+            state,
+            currentTrack,
+            playTrack,
+            togglePlayPause,
+            playNext,
+            playPrevious,
+            seek,
+            setVolume,
+            toggleMute,
+            toggleShuffle,
+            cycleRepeat,
+        ],
+    );
+
+    return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
+}
+
+export function usePlayer(): PlayerContextValue {
+    const ctx = useContext(PlayerContext);
+    if (!ctx) {
+        throw new Error('usePlayer must be used within a PlayerProvider');
+    }
+    return ctx;
+}

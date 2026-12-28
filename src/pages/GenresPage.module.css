@@ -1,0 +1,80 @@
+.splitView {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+
+.genrePane {
+    width: 200px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--wt-subtle-divider);
+    background: #fafbfc;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.paneHeader {
+    height: var(--wt-table-header-height);
+    padding: 0 10px;
+    background: var(--wt-table-header-bg);
+    border-bottom: 1px solid var(--wt-table-header-border);
+    font-size: var(--wt-font-size-sm);
+    font-weight: 700;
+    color: #2b2b2b;
+    display: flex;
+    align-items: center;
+}
+
+.genreList {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.genreItem {
+    height: 24px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--wt-font-size-sm);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.genreItem:hover {
+    background: var(--wt-row-hover-bg);
+}
+
+.genreSelected,
+.genreSelected:hover {
+    background: var(--wt-selection-bg);
+    color: var(--wt-selection-text);
+    font-weight: 700;
+}
+
+.genreName {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.genreCount {
+    font-size: 10px;
+    opacity: 0.72;
+}
+
+.tracksPane {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.hint {
+    padding: 20px;
+    color: var(--wt-text-muted);
+    font-size: var(--wt-font-size-sm);
+}

@@ -1,0 +1,82 @@
+.statusBar {
+    height: var(--wt-statusbar-height);
+    padding: 0 8px;
+    background: var(--wt-chrome-bottom-bg);
+    border-top: 1px solid var(--wt-chrome-border-dark);
+    box-shadow: inset 0 1px 0 var(--wt-chrome-border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.leftControls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 140px;
+}
+
+.iconBtn {
+    position: relative;
+    width: 24px;
+    height: 18px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    color: #3f3f3f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.iconBtn:hover {
+    border-color: #9b9b9b;
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.activeBtn {
+    color: var(--wt-accent);
+    background: rgba(56, 117, 215, 0.14);
+    border-color: rgba(56, 117, 215, 0.45);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.repeatBadge {
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.centerTotals {
+    flex: 1;
+    text-align: center;
+    font-size: var(--wt-font-size-sm);
+    color: var(--wt-status-text);
+    text-shadow: var(--wt-status-text-shadow);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rightStatus {
+    min-width: 140px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.sourcePill {
+    font-size: var(--wt-font-size-xs);
+    color: #464c54;
+    text-shadow: var(--wt-status-text-shadow);
+    padding: 1px 6px;
+    border-radius: 3px;
+}
+
+.sourcePill:hover {
+    background: rgba(255, 255, 255, 0.35);
+    color: #1f242a;
+}

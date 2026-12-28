@@ -1,0 +1,32 @@
+/*
+ * iTunes 10.6.3 Theme Variant
+ * Inspired by OS X Snow Leopard / Lion iTunes 10 brushed slate chrome,
+ * monochrome sidebar glyphs, Lucida Grande typography, and recessed LCD.
+ */
+
+[data-theme='itunes-10'] {
+    --wt-font-ui:
+        'Lucida Grande', 'Lucida Sans Unicode', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+        sans-serif;
+    --wt-sidebar-width-default: 185px;
+
+    /* Metallic top & bottom bars */
+    --wt-chrome-top-bg: linear-gradient(180deg, #ececec 0%, #dcdcdc 38%, #cbcbcb 65%, #bababa 100%);
+    --wt-chrome-bottom-bg: linear-gradient(180deg, #e2e2e2 0%, #cfcfcf 50%, #bfbfbf 100%);
+    --wt-chrome-border-dark: #747474;
+
+    /* Cool blue-grey iTunes 10 source list */
+    --wt-sidebar-bg: linear-gradient(180deg, #dde4ec 0%, #d2dae4 100%);
+    --wt-sidebar-section-text: #596779;
+    --wt-sidebar-icon-color: #4f5d6e;
+
+    /* Classic iTunes 10 subtle sage-grey recessed LCD */
+    --wt-lcd-bg: linear-gradient(180deg, #e2e9d8 0%, #edf3e5 45%, #e3eada 55%, #e9efe0 100%);
+    --wt-lcd-border: #879180;
+    --wt-lcd-text: #3c5474;
+    --wt-lcd-text-muted: #586e89;
+
+    /* Aqua selection highlight */
+    --wt-sidebar-selection-bg: linear-gradient(180deg, #649ae8 0%, #3875d7 100%);
+    --wt-selection-bg: #3875d7;
+}

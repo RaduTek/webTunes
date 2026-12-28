@@ -1,0 +1,43 @@
+.shell {
+    width: 100vw;
+    height: 100vh;
+    min-width: 700px;
+    display: flex;
+    flex-direction: column;
+    background: var(--wt-window-bg);
+    overflow: hidden;
+}
+
+.body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+
+.resizer {
+    width: 1px;
+    background: var(--wt-divider-color);
+    cursor: col-resize;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.resizer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -3px;
+    right: -3px;
+}
+
+.innerFrame {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    background: var(--wt-content-bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}

@@ -1,0 +1,156 @@
+.tableWrap {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--wt-content-bg);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--wt-font-size-sm);
+}
+
+.th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: var(--wt-table-header-height);
+    padding: 0;
+    background: var(--wt-table-header-bg);
+    border-bottom: 1px solid var(--wt-table-header-border);
+    border-right: 1px solid #c9c9c9;
+    text-align: left;
+    font-weight: 700;
+    color: #2b2b2b;
+}
+
+.th:last-child {
+    border-right: none;
+}
+
+.thSorted {
+    background: var(--wt-table-header-sorted-bg);
+}
+
+.thBtn {
+    width: 100%;
+    height: 100%;
+    padding: 0 7px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--wt-font-size-sm);
+    font-weight: 700;
+    color: inherit;
+    white-space: nowrap;
+}
+
+.sortArrow {
+    font-size: 8px;
+    margin-left: auto;
+    color: #4f5d70;
+}
+
+.row {
+    height: var(--wt-table-row-height);
+    background: var(--wt-row-even-bg);
+    cursor: default;
+}
+
+.row:nth-child(odd) {
+    background: var(--wt-row-odd-bg);
+}
+
+.row:hover {
+    background: var(--wt-row-hover-bg);
+}
+
+.selectedRow,
+.selectedRow:nth-child(odd),
+.selectedRow:hover {
+    background: var(--wt-selection-bg);
+    color: var(--wt-selection-text);
+}
+
+.td {
+    padding: 0 7px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-right: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.td:last-child {
+    border-right: none;
+}
+
+.alignRight {
+    text-align: right;
+    justify-content: flex-end;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Column widths modeled on iTunes 10.6.3 ColumnWidths.plist */
+.colStatus {
+    width: 45px;
+}
+
+.colName {
+    width: 30%;
+    min-width: 160px;
+}
+
+.colTime {
+    width: 62px;
+}
+
+.colArtist {
+    width: 20%;
+    min-width: 120px;
+}
+
+.colAlbum {
+    width: 22%;
+    min-width: 120px;
+}
+
+.colGenre {
+    width: 96px;
+}
+
+.colPlays {
+    width: 54px;
+}
+
+.playingIcon {
+    color: var(--wt-accent);
+    vertical-align: middle;
+}
+
+.selectedRow .playingIcon {
+    color: #ffffff;
+}
+
+.playingActive {
+    opacity: 1;
+}
+
+.mutedNum {
+    color: var(--wt-text-muted);
+}
+
+.selectedRow .mutedNum {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.emptyState {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    color: var(--wt-text-muted);
+    font-size: var(--wt-font-size-base);
+}

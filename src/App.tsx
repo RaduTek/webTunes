@@ -1,0 +1,43 @@
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppShell } from '@/components/layout/AppShell';
+import { AlbumDetailPage } from '@/pages/AlbumDetailPage';
+import { AlbumsPage } from '@/pages/AlbumsPage';
+import { ArtistsPage } from '@/pages/ArtistsPage';
+import { GenresPage } from '@/pages/GenresPage';
+import { PlaylistPage } from '@/pages/PlaylistPage';
+import { SongsPage } from '@/pages/SongsPage';
+import { SourcesPage } from '@/pages/SourcesPage';
+import { PlayerProvider } from '@/state/PlayerContext';
+import { SourceProvider } from '@/state/SourceContext';
+import { ThemeProvider } from '@/state/ThemeContext';
+
+export function App() {
+    return (
+        <ThemeProvider>
+            <SourceProvider>
+                <PlayerProvider>
+                    <HashRouter>
+                        <AppShell>
+                            <Routes>
+                                <Route path="/" element={<Navigate to="/music/songs" replace />} />
+                                <Route path="/music/songs" element={<SongsPage />} />
+                                <Route path="/music/albums" element={<AlbumsPage />} />
+                                <Route
+                                    path="/music/albums/:albumId"
+                                    element={<AlbumDetailPage />}
+                                />
+                                <Route path="/music/artists" element={<ArtistsPage />} />
+                                <Route path="/music/artists/:artistId" element={<ArtistsPage />} />
+                                <Route path="/music/genres" element={<GenresPage />} />
+                                <Route path="/music/genres/:genreName" element={<GenresPage />} />
+                                <Route path="/playlists/:playlistId" element={<PlaylistPage />} />
+                                <Route path="/sources" element={<SourcesPage />} />
+                                <Route path="*" element={<Navigate to="/music/songs" replace />} />
+                            </Routes>
+                        </AppShell>
+                    </HashRouter>
+                </PlayerProvider>
+            </SourceProvider>
+        </ThemeProvider>
+    );
+}
