@@ -27,6 +27,13 @@
     --wt-lcd-text-muted: #586e89;
 
     /* Aqua selection highlight */
-    --wt-sidebar-selection-bg: linear-gradient(180deg, #649ae8 0%, #3875d7 100%);
-    --wt-selection-bg: #3875d7;
+    --wt-sidebar-selection-bg: linear-gradient(180deg, #7aa3d8, #4166a4);
+    --wt-sidebar-selection-border-top: #7090b9;
+    --wt-sidebar-selection-border-bottom: #43649b;
+    --wt-selection-bg: #6a93e2;
+
+    /* Table Header */
+    --wt-table-header-bg: linear-gradient(180deg, #e6e6e6, #fdfdfd);
+    --wt-table-header-sorted-bg: linear-gradient(180deg, #b3b4b8, #e9eaee);
+    --wt-table-header-border: #a7a7a7;
 }
