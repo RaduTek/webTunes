@@ -246,3 +246,53 @@ describe('playerReducer', () => {
         expect(ids(restored)).toEqual(['t1', 't2', 't3', 't2', 't3']);
     });
 });
+
+describe('playerReducer queue drag and drop', () => {
+    const [a, b, c] = SAMPLE_TRACKS;
+    const playing = (index: number) =>
+        playerReducer(INITIAL_PLAYER_STATE, {
+            type: 'PLAY_QUEUE',
+            queue: [a, b, c],
+            startIndex: index,
+        });
+
+    it('moves an entry without restarting the current track', () => {
+        const state = playing(0);
+        const moved = playerReducer(state, { type: 'MOVE_IN_QUEUE', from: 0, to: 3 });
+        expect(moved.queue).toEqual([b, c, a]);
+        expect(moved.currentIndex).toBe(2);
+        expect(moved.playId).toBe(state.playId);
+    });
+
+    it('keeps the current track when others move past it', () => {
+        const moved = playerReducer(playing(1), { type: 'MOVE_IN_QUEUE', from: 2, to: 0 });
+        expect(moved.queue).toEqual([c, a, b]);
+        expect(moved.currentIndex).toBe(2);
+    });
+
+    it('ignores a drop into either gap beside the entry', () => {
+        const state = playing(0);
+        expect(playerReducer(state, { type: 'MOVE_IN_QUEUE', from: 1, to: 1 })).toBe(state);
+        expect(playerReducer(state, { type: 'MOVE_IN_QUEUE', from: 1, to: 2 })).toBe(state);
+    });
+
+    it('inserts tracks into a gap', () => {
+        const state = playerReducer(playing(1), {
+            type: 'INSERT_IN_QUEUE',
+            tracks: [c],
+            index: 1,
+        });
+        expect(state.queue).toEqual([a, c, b, c]);
+        expect(state.currentIndex).toBe(2);
+    });
+
+    it('restores the unshuffled order after a shuffled reorder and insert', () => {
+        let state = playerReducer(playing(0), { type: 'TOGGLE_SHUFFLE', random: () => 0.99 });
+        state = playerReducer(state, { type: 'MOVE_IN_QUEUE', from: 2, to: 1 });
+        state = playerReducer(state, { type: 'INSERT_IN_QUEUE', tracks: [a], index: 2 });
+        expect(state.queue).toEqual([a, c, a, b]);
+        state = playerReducer(state, { type: 'TOGGLE_SHUFFLE' });
+        expect(state.queue).toEqual([a, b, c, a]);
+        expect(state.currentIndex).toBe(0);
+    });
+});

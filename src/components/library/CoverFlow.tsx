@@ -15,6 +15,7 @@ import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { useTrackMenuItems } from '@/components/menu/useTrackMenuItems';
 import { formatDuration } from '@/utils/format';
 import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
+import { queueDragSource } from '@/utils/queueDrag';
 import {
     COVERFLOW_DRAG_THRESHOLD,
     COVERFLOW_FLICK_LIMIT,
@@ -956,6 +957,10 @@ export function CoverFlow({
                         <button
                             type="button"
                             className={styles.cardBar}
+                            {...queueDragSource(
+                                { kind: 'album', albumId: flippedAlbum.id, tracks: flippedTracks },
+                                flippedAlbum.title,
+                            )}
                             onClick={() => onOpenAlbum?.(flippedAlbum)}
                             onContextMenu={(event) => openAlbumMenu(event, flippedAlbum)}
                             title={`Open ${flippedAlbum.title}`}
@@ -984,6 +989,10 @@ export function CoverFlow({
                                         <li key={track.id} className={styles.cardTrackRow}>
                                             <button
                                                 type="button"
+                                                {...queueDragSource(
+                                                    { kind: 'tracks', tracks: [track] },
+                                                    track.title,
+                                                )}
                                                 className={`${styles.cardTrackBtn} ${isPlaying ? styles.cardTrackPlaying : ''}`}
                                                 onClick={() => onPlayTrack?.(track, flippedTracks)}
                                                 onContextMenu={(event) =>

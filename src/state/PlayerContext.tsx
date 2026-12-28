@@ -22,6 +22,9 @@ interface PlayerContextValue {
     /** Queues tracks to follow the current one. */
     queueNext: (tracks: Track[]) => void;
     addToQueue: (tracks: Track[]) => void;
+    insertInQueue: (tracks: Track[], index: number) => void;
+    /** Moves a queued entry into the gap before the entry at `to`. */
+    moveInQueue: (from: number, to: number) => void;
     /** Moves a queued entry to follow the current one. */
     moveToNext: (index: number) => void;
     removeFromQueue: (index: number) => void;
@@ -329,6 +332,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'ADD_TO_QUEUE', tracks });
     }, []);
 
+    const insertInQueue = useCallback((tracks: Track[], index: number) => {
+        dispatch({ type: 'INSERT_IN_QUEUE', tracks, index });
+    }, []);
+
+    const moveInQueue = useCallback((from: number, to: number) => {
+        dispatch({ type: 'MOVE_IN_QUEUE', from, to });
+    }, []);
+
     const moveToNext = useCallback((index: number) => {
         dispatch({ type: 'MOVE_NEXT', index });
     }, []);
@@ -398,6 +409,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             playQueueIndex,
             queueNext,
             addToQueue,
+            insertInQueue,
+            moveInQueue,
             moveToNext,
             removeFromQueue,
             togglePlayPause,
@@ -417,6 +430,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             playQueueIndex,
             queueNext,
             addToQueue,
+            insertInQueue,
+            moveInQueue,
             moveToNext,
             removeFromQueue,
             togglePlayPause,

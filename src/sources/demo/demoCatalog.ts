@@ -8,7 +8,7 @@ function createArtworkSvg(
     accentColor: string,
     monogram: string,
 ): string {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
         <defs>
             <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="${topColor}"/>

@@ -4,6 +4,7 @@ import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { PlayingSpeakerIcon } from '@/components/icons/ViewIcons';
 import type { Track } from '@/types/media';
 import { formatDuration } from '@/utils/format';
+import { queueDragSource } from '@/utils/queueDrag';
 import styles from './TrackTable.module.css';
 
 export interface AlbumTrackGroup {
@@ -66,6 +67,7 @@ export const TrackRow = memo(function TrackRow({
             }}
             className={`${styles.row} ${isSelected ? styles.selectedRow : ''}`}
             tabIndex={isTabStop ? 0 : -1}
+            {...queueDragSource({ kind: 'tracks', tracks: [track] }, track.title)}
             aria-selected={isSelected}
             onKeyDown={(e) => handlersRef.current.keyDown(track, e)}
             onClick={() => handlersRef.current.select(track)}
@@ -119,6 +121,10 @@ const ArtworkCell = memo(function ArtworkCell({
         <td
             rowSpan={group.tracks.length + 1}
             className={styles.artworkCell}
+            {...queueDragSource(
+                { kind: 'album', albumId: group.albumId, tracks: group.tracks },
+                group.album,
+            )}
             onContextMenu={(event) => handlersRef.current.openAlbumMenu(group, event)}
         >
             <div className={styles.artworkCard}>

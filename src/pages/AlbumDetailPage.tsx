@@ -10,6 +10,7 @@ import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import type { Album, Track } from '@/types/media';
 import { formatTotalDuration, summarizeTracks } from '@/utils/format';
+import { queueDragSource } from '@/utils/queueDrag';
 import styles from './AlbumDetailPage.module.css';
 
 export function AlbumDetailPage() {
@@ -82,7 +83,13 @@ export function AlbumDetailPage() {
                         openContextMenu(event, albumMenuItems(album.id, tracks))
                     }
                 >
-                    <div className={styles.coverWrap}>
+                    <div
+                        className={styles.coverWrap}
+                        {...queueDragSource(
+                            { kind: 'album', albumId: album.id, tracks },
+                            album.title,
+                        )}
+                    >
                         {album.artworkUrl ? (
                             <img
                                 src={album.artworkUrl}

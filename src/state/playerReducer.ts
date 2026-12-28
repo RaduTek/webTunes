@@ -22,6 +22,9 @@ export type PlayerAction =
     | { type: 'PLAY_INDEX'; index: number }
     | { type: 'PLAY_NEXT'; tracks: Track[] }
     | { type: 'ADD_TO_QUEUE'; tracks: Track[] }
+    | { type: 'INSERT_IN_QUEUE'; tracks: Track[]; index: number }
+    /** `to` is the gap to move into, counted before the entry is taken out. */
+    | { type: 'MOVE_IN_QUEUE'; from: number; to: number }
     | { type: 'MOVE_NEXT'; index: number }
     | { type: 'REMOVE_FROM_QUEUE'; index: number }
     | { type: 'SET_PLAYING'; isPlaying: boolean }
@@ -115,6 +118,36 @@ function insertTracks(
 function insertNext(state: PlayerState, tracks: Track[]): PlayerState {
     const originalIndex = (state.shuffleOrder?.[state.currentIndex] ?? state.currentIndex) + 1;
     return insertTracks(state, tracks, state.currentIndex + 1, originalIndex);
+}
+
+function insertAt(state: PlayerState, tracks: Track[], index: number): PlayerState {
+    const at = Math.max(0, Math.min(index, state.queue.length));
+    // Unshuffled, they follow whatever they were dropped after; at the end, everything
+    let originalIndex = at;
+    if (state.shuffleOrder && at > 0 && at < state.queue.length) {
+        originalIndex = state.shuffleOrder[at - 1] + 1;
+    }
+    return insertTracks(state, tracks, at, originalIndex);
+}
+
+/** Reorders the queue as played; a shuffled queue still restores to its previous order. */
+function moveEntry(state: PlayerState, from: number, to: number): PlayerState {
+    const target = Math.max(0, Math.min(to > from ? to - 1 : to, state.queue.length - 1));
+    if (!state.queue[from] || target === from) {
+        return state;
+    }
+    const move = <T>(items: T[]) => {
+        const moved = [...items];
+        moved.splice(target, 0, ...moved.splice(from, 1));
+        return moved;
+    };
+    const positions = move(state.queue.map((_, i) => i));
+    return {
+        ...state,
+        queue: move(state.queue),
+        shuffleOrder: state.shuffleOrder && move(state.shuffleOrder),
+        currentIndex: positions.indexOf(state.currentIndex),
+    };
 }
 
 /** Takes the entry at `index` out of the queue, leaving playback state to the caller. */
@@ -230,6 +263,10 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
             return insertNext(state, action.tracks);
         case 'ADD_TO_QUEUE':
             return insertTracks(state, action.tracks, state.queue.length, state.queue.length);
+        case 'INSERT_IN_QUEUE':
+            return insertAt(state, action.tracks, action.index);
+        case 'MOVE_IN_QUEUE':
+            return moveEntry(state, action.from, action.to);
         case 'MOVE_NEXT': {
             const track = state.queue[action.index];
             if (!track || action.index === state.currentIndex) {

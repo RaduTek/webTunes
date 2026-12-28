@@ -11,6 +11,7 @@ import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
 import type { Album, Artist, Track } from '@/types/media';
 import { summarizeTracks } from '@/utils/format';
+import { queueDragSource } from '@/utils/queueDrag';
 import styles from './ArtistsPage.module.css';
 
 export function ArtistsPage() {
@@ -157,6 +158,10 @@ export function ArtistsPage() {
                                         key={album.id}
                                         to={`/music/albums/${encodeURIComponent(album.id)}`}
                                         className={styles.albumChip}
+                                        {...queueDragSource(
+                                            { kind: 'album', albumId: album.id },
+                                            album.title,
+                                        )}
                                         onContextMenu={(event) =>
                                             openContextMenu(event, albumMenuItems(album.id))
                                         }

@@ -27,6 +27,7 @@
 }
 
 .row {
+    position: relative;
     border-bottom: 1px solid rgba(0, 0, 0, 0.1);
     color: var(--wt-sidebar-item-text);
 }
@@ -45,6 +46,31 @@
 
 /* Rings the entry that the open context menu acts on */
 .menuTarget {
+    box-shadow: inset 0 0 0 2px var(--wt-accent);
+}
+
+/* The line showing where a drop will land */
+.dropBefore::before,
+.dropAfter::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--wt-accent);
+    pointer-events: none;
+}
+
+.dropBefore::before {
+    top: -1px;
+}
+
+/* Kept within the last row, as the list would clip it */
+.dropAfter::after {
+    bottom: 0;
+}
+
+.dropEmpty {
     box-shadow: inset 0 0 0 2px var(--wt-accent);
 }
 

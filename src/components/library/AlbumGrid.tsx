@@ -6,6 +6,7 @@ import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import type { Album } from '@/types/media';
 import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
+import { queueDragSource } from '@/utils/queueDrag';
 import styles from './AlbumGrid.module.css';
 
 interface AlbumGridProps {
@@ -53,6 +54,7 @@ export function AlbumGrid({
                     <article
                         key={album.id}
                         className={styles.card}
+                        {...queueDragSource({ kind: 'album', albumId: album.id }, album.title)}
                         onFocus={() => setFocusedId(album.id)}
                         onKeyDown={(event) => handleKeyDown(event, index)}
                         onContextMenu={(event) => openContextMenu(event, albumMenuItems(album.id))}
