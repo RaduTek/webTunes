@@ -47,7 +47,7 @@ export function PrevIcon(props: IconProps) {
     return (
         <svg viewBox="0 0 22 16" width="18" height="13" aria-hidden="true" {...props}>
             <path
-                d="M11 8L20.4 2.1v11.8L11 8zM1.6 8L11 2.1v11.8L1.6 8z"
+                d="M9.75 8L19.15 2.1v11.8L9.75 8zM0.35 8L9.75 2.1v11.8L0.35 8z"
                 fill="currentColor"
                 stroke="rgba(0, 0, 0, 0.35)"
                 strokeWidth="0.65"
@@ -61,7 +61,7 @@ export function NextIcon(props: IconProps) {
     return (
         <svg viewBox="0 0 22 16" width="18" height="13" aria-hidden="true" {...props}>
             <path
-                d="M11 8L1.6 2.1v11.8L11 8zm9.4 0L11 2.1v11.8L20.4 8z"
+                d="M12.25 8L2.85 2.1v11.8L12.25 8zm9.4 0L12.25 2.1v11.8L21.65 8z"
                 fill="currentColor"
                 stroke="rgba(0, 0, 0, 0.35)"
                 strokeWidth="0.65"
