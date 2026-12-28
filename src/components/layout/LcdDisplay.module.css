@@ -108,7 +108,6 @@
     height: 13px;
     display: flex;
     align-items: center;
-    overscroll-behavior-x: contain;
 }
 
 .scrubberTrack {

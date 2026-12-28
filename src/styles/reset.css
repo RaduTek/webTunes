@@ -14,9 +14,8 @@ body,
     overflow: hidden;
 }
 
-html,
-body {
-    /* Stops horizontal touchpad swipes from navigating back/forward */
+/* A scroller at its edge must not hand the swipe on to history navigation */
+* {
     overscroll-behavior-x: none;
 }
 

@@ -113,7 +113,6 @@
     height: 15px;
     display: flex;
     align-items: center;
-    overscroll-behavior-x: contain;
 }
 
 .volumeTrack {
