@@ -117,7 +117,7 @@ describe('TrackTable albumArtList toggle', () => {
             const { viewMode } = useViewMode();
             return (
                 <>
-                    <TopBar sidebarWidth={185} />
+                    <TopBar />
                     <TrackTable tracks={TRACKS} albumArtList={viewMode === 'grid'} />
                 </>
             );

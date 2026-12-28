@@ -1,21 +1,23 @@
 .topBar {
     height: var(--wt-topbar-height);
-    padding-right: 14px;
+    padding: 0 14px;
     background: var(--wt-chrome-top-bg);
     border-top: 1px solid var(--wt-chrome-border-light);
     border-bottom: 1px solid var(--wt-chrome-border-dark);
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 16px;
     flex-shrink: 0;
 }
 
-/* Lines up with the sidebar; narrows only once the LCD is at its minimum width. */
-.transportSlot {
+.leftCluster {
+    /* Centers the transport buttons over the sidebar at its default width. */
+    margin-left: 23px;
     display: flex;
-    justify-content: center;
-    flex: 0 1 auto;
-    padding: 0 14px;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
 }
 
 .transportGroup {

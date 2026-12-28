@@ -23,7 +23,7 @@ import { useViewMode } from '@/state/ViewModeContext';
 import { LcdDisplay } from './LcdDisplay';
 import styles from './TopBar.module.css';
 
-export function TopBar({ sidebarWidth }: { sidebarWidth: number }) {
+export function TopBar() {
     const {
         state,
         currentTrack,
@@ -55,7 +55,7 @@ export function TopBar({ sidebarWidth }: { sidebarWidth: number }) {
 
     return (
         <header className={styles.topBar}>
-            <div className={styles.transportSlot} style={{ width: sidebarWidth }}>
+            <div className={styles.leftCluster}>
                 <div className={styles.transportGroup} role="group" aria-label="Playback controls">
                     <button
                         type="button"
@@ -94,55 +94,55 @@ export function TopBar({ sidebarWidth }: { sidebarWidth: number }) {
                         <NextIcon />
                     </button>
                 </div>
-            </div>
 
-            <div className={styles.volumeGroup}>
-                <button
-                    type="button"
-                    className={styles.volumeIconBtn}
-                    onClick={toggleMute}
-                    title={state.isMuted ? 'Unmute' : 'Mute'}
-                    aria-label={state.isMuted ? 'Unmute' : 'Mute'}
-                >
-                    {effectiveVolume === 0 ? <VolumeMuteIcon /> : <VolumeLowIcon />}
-                </button>
+                <div className={styles.volumeGroup}>
+                    <button
+                        type="button"
+                        className={styles.volumeIconBtn}
+                        onClick={toggleMute}
+                        title={state.isMuted ? 'Unmute' : 'Mute'}
+                        aria-label={state.isMuted ? 'Unmute' : 'Mute'}
+                    >
+                        {effectiveVolume === 0 ? <VolumeMuteIcon /> : <VolumeLowIcon />}
+                    </button>
 
-                <div ref={volumeSlider.wrapRef} className={styles.volumeTrackWrap}>
-                    <div className={styles.volumeTrack}>
+                    <div ref={volumeSlider.wrapRef} className={styles.volumeTrackWrap}>
+                        <div className={styles.volumeTrack}>
+                            <div
+                                className={styles.volumeTrackFilled}
+                                style={{
+                                    width: `calc(${effectiveVolume} * (100% - 13px) + 6.5px)`,
+                                }}
+                            />
+                        </div>
                         <div
-                            className={styles.volumeTrackFilled}
+                            className={styles.volumeKnob}
                             style={{
-                                width: `calc(${effectiveVolume} * (100% - 13px) + 6.5px)`,
+                                left: `calc(${effectiveVolume} * (100% - 13px))`,
                             }}
                         />
+                        <input
+                            type="range"
+                            className={styles.volumeInput}
+                            min={0}
+                            max={1}
+                            step={0.01}
+                            value={effectiveVolume}
+                            {...volumeSlider.inputProps}
+                            aria-label="Volume"
+                        />
                     </div>
-                    <div
-                        className={styles.volumeKnob}
-                        style={{
-                            left: `calc(${effectiveVolume} * (100% - 13px))`,
-                        }}
-                    />
-                    <input
-                        type="range"
-                        className={styles.volumeInput}
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        value={effectiveVolume}
-                        {...volumeSlider.inputProps}
-                        aria-label="Volume"
-                    />
-                </div>
 
-                <button
-                    type="button"
-                    className={styles.volumeIconBtn}
-                    onClick={() => setVolume(1)}
-                    title="Max Volume"
-                    aria-label="Max Volume"
-                >
-                    <VolumeHighIcon />
-                </button>
+                    <button
+                        type="button"
+                        className={styles.volumeIconBtn}
+                        onClick={() => setVolume(1)}
+                        title="Max Volume"
+                        aria-label="Max Volume"
+                    >
+                        <VolumeHighIcon />
+                    </button>
+                </div>
             </div>
 
             <LcdDisplay />

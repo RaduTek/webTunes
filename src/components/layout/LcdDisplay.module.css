@@ -1,6 +1,5 @@
 .lcd {
-    flex: 1 1000 360px;
-    margin: 0 auto;
+    flex: 1 1 360px;
     max-width: 500px;
     min-width: 240px;
     height: 44px;
