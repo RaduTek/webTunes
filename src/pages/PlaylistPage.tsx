@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PlayIcon } from '@/components/icons/TransportIcons';
+import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { TrackTable } from '@/components/library/TrackTable';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
+import { useViewMode } from '@/state/ViewModeContext';
 import type { Track } from '@/types/media';
 import { summarizeTracks } from '@/utils/format';
 import styles from './PlaylistPage.module.css';
@@ -12,6 +14,7 @@ export function PlaylistPage() {
     const { playlistId } = useParams<{ playlistId: string }>();
     const { provider, playlists, setStatusSummary } = useSource();
     const { playTrack } = usePlayer();
+    const { viewMode } = useViewMode();
 
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loading, setLoading] = useState(true);
@@ -82,8 +85,14 @@ export function PlaylistPage() {
                 <div className={styles.status}>Loading playlist tracks...</div>
             ) : error ? (
                 <div className={styles.error}>{error}</div>
+            ) : viewMode === 'coverflow' ? (
+                <CoverFlowSplitView tracks={tracks} emptyMessage="This playlist is empty." />
             ) : (
-                <TrackTable tracks={tracks} emptyMessage="This playlist is empty." />
+                <TrackTable
+                    tracks={tracks}
+                    albumArtList={viewMode === 'grid'}
+                    emptyMessage="This playlist is empty."
+                />
             )}
         </div>
     );

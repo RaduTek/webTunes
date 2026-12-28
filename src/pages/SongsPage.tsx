@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
+import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { TrackTable } from '@/components/library/TrackTable';
 import { useSource } from '@/state/SourceContext';
+import { useViewMode } from '@/state/ViewModeContext';
 import type { Track } from '@/types/media';
 import { summarizeTracks } from '@/utils/format';
 
 export function SongsPage() {
     const { provider, searchQuery, setStatusSummary } = useSource();
+    const { viewMode } = useViewMode();
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -49,14 +52,19 @@ export function SongsPage() {
         return <div style={{ padding: 24, color: 'var(--wt-danger)' }}>{error}</div>;
     }
 
+    const emptyMessage = searchQuery
+        ? `No songs matching "${searchQuery}".`
+        : 'This library does not contain any songs yet.';
+
+    if (viewMode === 'coverflow') {
+        return <CoverFlowSplitView tracks={tracks} emptyMessage={emptyMessage} />;
+    }
+
     return (
         <TrackTable
             tracks={tracks}
-            emptyMessage={
-                searchQuery
-                    ? `No songs matching "${searchQuery}".`
-                    : 'This library does not contain any songs yet.'
-            }
+            albumArtList={viewMode === 'grid'}
+            emptyMessage={emptyMessage}
         />
     );
 }

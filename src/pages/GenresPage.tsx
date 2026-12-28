@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { TrackTable } from '@/components/library/TrackTable';
 import { useSource } from '@/state/SourceContext';
+import { useViewMode } from '@/state/ViewModeContext';
 import type { Genre, Track } from '@/types/media';
 import { summarizeTracks } from '@/utils/format';
 import styles from './GenresPage.module.css';
@@ -10,6 +12,7 @@ export function GenresPage() {
     const { genreName } = useParams<{ genreName?: string }>();
     const navigate = useNavigate();
     const { provider, setStatusSummary } = useSource();
+    const { viewMode } = useViewMode();
 
     const [genres, setGenres] = useState<Genre[]>([]);
     const [tracks, setTracks] = useState<Track[]>([]);
@@ -118,9 +121,19 @@ export function GenresPage() {
             <div className={styles.tracksPane}>
                 {loadingTracks ? (
                     <div className={styles.hint}>Loading tracks...</div>
+                ) : viewMode === 'coverflow' ? (
+                    <CoverFlowSplitView
+                        tracks={tracks}
+                        emptyMessage={
+                            activeGenre
+                                ? `No tracks found in genre "${activeGenre}".`
+                                : 'Select a genre to browse tracks.'
+                        }
+                    />
                 ) : (
                     <TrackTable
                         tracks={tracks}
+                        albumArtList={viewMode === 'grid'}
                         emptyMessage={
                             activeGenre
                                 ? `No tracks found in genre "${activeGenre}".`

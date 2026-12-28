@@ -1,6 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ArtistsIcon } from '@/components/icons/SidebarIcons';
+import { useLocation } from 'react-router-dom';
 import {
     NextIcon,
     PauseIcon,
@@ -10,10 +9,18 @@ import {
     VolumeLowIcon,
     VolumeMuteIcon,
 } from '@/components/icons/TransportIcons';
-import { ClearIcon, GridViewIcon, ListViewIcon, SearchIcon } from '@/components/icons/ViewIcons';
+import {
+    AlbumListViewIcon,
+    ClearIcon,
+    CoverFlowViewIcon,
+    GridViewIcon,
+    ListViewIcon,
+    SearchIcon,
+} from '@/components/icons/ViewIcons';
 import { useWheelSlider } from '@/hooks/useWheelSlider';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
+import { useViewMode } from '@/state/ViewModeContext';
 import { LcdDisplay } from './LcdDisplay';
 import styles from './TopBar.module.css';
 
@@ -21,8 +28,8 @@ export function TopBar() {
     const { state, currentTrack, togglePlayPause, playNext, playPrevious, setVolume, toggleMute } =
         usePlayer();
     const { searchQuery, setSearchQuery } = useSource();
+    const { viewMode, setViewMode } = useViewMode();
     const location = useLocation();
-    const navigate = useNavigate();
 
     const effectiveVolume = state.isMuted ? 0 : state.volume;
     const volumeWrapRef = useWheelSlider({
@@ -37,9 +44,8 @@ export function TopBar() {
         setVolume(Number(event.target.value));
     };
 
-    const isSongsActive = location.pathname.startsWith('/music/songs');
-    const isAlbumsActive = location.pathname.startsWith('/music/albums');
-    const isArtistsActive = location.pathname.startsWith('/music/artists');
+    const isAlbumsPage = location.pathname === '/music/albums';
+    const isSourcesPage = location.pathname.startsWith('/sources');
 
     return (
         <header className={styles.topBar}>
@@ -139,30 +145,36 @@ export function TopBar() {
                 <div className={styles.viewSwitcher} role="group" aria-label="View mode">
                     <button
                         type="button"
-                        className={`${styles.segmentBtn} ${isSongsActive ? styles.segmentActive : ''}`}
-                        onClick={() => navigate('/music/songs')}
-                        title="Songs List View"
-                        aria-label="Songs List View"
+                        className={`${styles.segmentBtn} ${viewMode === 'list' ? styles.segmentActive : ''}`}
+                        onClick={() => setViewMode('list')}
+                        disabled={isSourcesPage}
+                        title="List View"
+                        aria-label="List View"
+                        aria-pressed={viewMode === 'list'}
                     >
                         <ListViewIcon />
                     </button>
                     <button
                         type="button"
-                        className={`${styles.segmentBtn} ${isAlbumsActive ? styles.segmentActive : ''}`}
-                        onClick={() => navigate('/music/albums')}
-                        title="Albums Grid View"
-                        aria-label="Albums Grid View"
+                        className={`${styles.segmentBtn} ${viewMode === 'grid' ? styles.segmentActive : ''}`}
+                        onClick={() => setViewMode('grid')}
+                        disabled={isSourcesPage}
+                        title={isAlbumsPage ? 'Grid View' : 'Album List View'}
+                        aria-label={isAlbumsPage ? 'Grid View' : 'Album List View'}
+                        aria-pressed={viewMode === 'grid'}
                     >
-                        <GridViewIcon />
+                        {isAlbumsPage ? <GridViewIcon /> : <AlbumListViewIcon />}
                     </button>
                     <button
                         type="button"
-                        className={`${styles.segmentBtn} ${isArtistsActive ? styles.segmentActive : ''}`}
-                        onClick={() => navigate('/music/artists')}
-                        title="Artists View"
-                        aria-label="Artists View"
+                        className={`${styles.segmentBtn} ${viewMode === 'coverflow' ? styles.segmentActive : ''}`}
+                        onClick={() => setViewMode('coverflow')}
+                        disabled={isSourcesPage}
+                        title="Cover Flow View"
+                        aria-label="Cover Flow View"
+                        aria-pressed={viewMode === 'coverflow'}
                     >
-                        <ArtistsIcon width="13" height="13" />
+                        <CoverFlowViewIcon />
                     </button>
                 </div>
 

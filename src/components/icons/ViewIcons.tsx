@@ -2,26 +2,55 @@ import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement>;
 
+/* iTunes 10.6.3 resource 15540: List view (4 horizontal bars) */
 export function ListViewIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...props}>
-            <path
-                d="M2.5 4h11M2.5 8h11M2.5 12h11"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-            />
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" {...props}>
+            <rect x="2.5" y="3.2" width="11" height="1.4" rx="0.2" fill="currentColor" />
+            <rect x="2.5" y="6" width="11" height="1.4" rx="0.2" fill="currentColor" />
+            <rect x="2.5" y="8.8" width="11" height="1.4" rx="0.2" fill="currentColor" />
+            <rect x="2.5" y="11.6" width="11" height="1.4" rx="0.2" fill="currentColor" />
         </svg>
     );
 }
 
+/* iTunes 10.6.3 resource 15541: Grid view (3x2 squares) */
 export function GridViewIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...props}>
-            <rect x="2.2" y="2.2" width="4.6" height="4.6" rx="0.8" fill="currentColor" />
-            <rect x="9.2" y="2.2" width="4.6" height="4.6" rx="0.8" fill="currentColor" />
-            <rect x="2.2" y="9.2" width="4.6" height="4.6" rx="0.8" fill="currentColor" />
-            <rect x="9.2" y="9.2" width="4.6" height="4.6" rx="0.8" fill="currentColor" />
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" {...props}>
+            <rect x="2.2" y="4.1" width="3.1" height="3.1" rx="0.3" fill="currentColor" />
+            <rect x="6.45" y="4.1" width="3.1" height="3.1" rx="0.3" fill="currentColor" />
+            <rect x="10.7" y="4.1" width="3.1" height="3.1" rx="0.3" fill="currentColor" />
+            <rect x="2.2" y="8.6" width="3.1" height="3.1" rx="0.3" fill="currentColor" />
+            <rect x="6.45" y="8.6" width="3.1" height="3.1" rx="0.3" fill="currentColor" />
+            <rect x="10.7" y="8.6" width="3.1" height="3.1" rx="0.3" fill="currentColor" />
+        </svg>
+    );
+}
+
+/* iTunes 10.6.3 resource 15549: Album List view (2 album squares left + 4 track lines right) */
+export function AlbumListViewIcon(props: IconProps) {
+    return (
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" {...props}>
+            <rect x="2" y="3.6" width="3.4" height="3.4" rx="0.3" fill="currentColor" />
+            <rect x="2" y="8.8" width="3.4" height="3.4" rx="0.3" fill="currentColor" />
+            <rect x="6.8" y="3.6" width="7.2" height="1.2" rx="0.2" fill="currentColor" />
+            <rect x="6.8" y="5.8" width="7.2" height="1.2" rx="0.2" fill="currentColor" />
+            <rect x="6.8" y="8.8" width="7.2" height="1.2" rx="0.2" fill="currentColor" />
+            <rect x="6.8" y="11" width="7.2" height="1.2" rx="0.2" fill="currentColor" />
+        </svg>
+    );
+}
+
+/* iTunes 10.6.3 resource 15542: Cover Flow view (center square flanked by side cover bars) */
+export function CoverFlowViewIcon(props: IconProps) {
+    return (
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" {...props}>
+            <rect x="1.5" y="3.5" width="1.1" height="9" rx="0.2" fill="currentColor" />
+            <rect x="3.4" y="4.3" width="1.1" height="7.4" rx="0.2" fill="currentColor" />
+            <rect x="5.4" y="4.6" width="5.2" height="6.8" rx="0.3" fill="currentColor" />
+            <rect x="11.5" y="4.3" width="1.1" height="7.4" rx="0.2" fill="currentColor" />
+            <rect x="13.4" y="3.5" width="1.1" height="9" rx="0.2" fill="currentColor" />
         </svg>
     );
 }

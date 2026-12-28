@@ -1,4 +1,20 @@
-.tableWrap {
+.tableContainer {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--wt-content-bg);
+}
+
+.headerWrap {
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--wt-table-header-bg);
+    border-bottom: 1px solid var(--wt-table-header-border);
+}
+
+.bodyWrap {
     flex: 1;
     min-height: 0;
     overflow: auto;
@@ -13,17 +29,38 @@
 }
 
 .th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
+    position: relative;
     height: var(--wt-table-header-height);
     padding: 0;
     background: var(--wt-table-header-bg);
-    border-bottom: 1px solid var(--wt-table-header-border);
     border-right: 1px solid #c9c9c9;
     text-align: left;
     font-weight: 700;
     color: #2b2b2b;
+    overflow: visible;
+}
+
+.colResizer {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    bottom: 0;
+    width: 8px;
+    z-index: 3;
+    cursor: col-resize;
+    user-select: none;
+    touch-action: none;
+}
+
+.colResizer:hover::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 3px;
+    width: 2px;
+    background: rgba(56, 117, 215, 0.55);
+    border-radius: 1px;
 }
 
 .th:last-child {
@@ -92,36 +129,85 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Column widths modeled on iTunes 10.6.3 ColumnWidths.plist */
-.colStatus {
-    width: 45px;
+.albumGroup {
+    border-bottom: 1px solid #e1e5ea;
 }
 
-.colName {
-    width: 30%;
-    min-width: 160px;
+.artworkCell {
+    vertical-align: top;
+    padding: 10px 12px 12px;
+    background: var(--wt-content-bg);
+    border-right: 1px solid #e6e8eb;
 }
 
-.colTime {
-    width: 62px;
+.artworkCard {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
 }
 
-.colArtist {
-    width: 20%;
-    min-width: 120px;
+.artworkBox {
+    width: 100%;
+    max-width: 240px;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    background: #eceef1;
+    cursor: pointer;
 }
 
-.colAlbum {
-    width: 22%;
-    min-width: 120px;
+.artworkImg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
-.colGenre {
-    width: 96px;
+.artworkPlaceholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9ba5b3;
 }
 
-.colPlays {
-    width: 54px;
+.artworkAlbumTitle {
+    max-width: 100%;
+    font-size: var(--wt-font-size-sm);
+    font-weight: 700;
+    color: var(--wt-text-primary);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.artworkAlbumTitle:hover {
+    text-decoration: underline;
+}
+
+.artworkAlbumArtist {
+    max-width: 100%;
+    font-size: 11px;
+    color: var(--wt-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.albumSpacerRow {
+    height: auto;
+    background: var(--wt-content-bg);
+}
+
+.albumSpacerRow td {
+    padding: 0;
 }
 
 .playingIcon {

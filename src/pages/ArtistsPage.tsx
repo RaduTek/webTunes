@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PlayIcon } from '@/components/icons/TransportIcons';
+import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { TrackTable } from '@/components/library/TrackTable';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
+import { useViewMode } from '@/state/ViewModeContext';
 import type { Album, Artist, Track } from '@/types/media';
 import { summarizeTracks } from '@/utils/format';
 import styles from './ArtistsPage.module.css';
@@ -13,6 +15,7 @@ export function ArtistsPage() {
     const navigate = useNavigate();
     const { provider, searchQuery, setStatusSummary } = useSource();
     const { playTrack } = usePlayer();
+    const { viewMode } = useViewMode();
 
     const [artists, setArtists] = useState<Artist[]>([]);
     const [selectedArtist, setSelectedArtist] = useState<Artist | null>(null);
@@ -185,7 +188,19 @@ export function ArtistsPage() {
                             </div>
                         )}
 
-                        <TrackTable tracks={tracks} showArtistColumn={false} />
+                        {viewMode === 'coverflow' ? (
+                            <CoverFlowSplitView
+                                albums={albums}
+                                tracks={tracks}
+                                showArtistColumn={false}
+                            />
+                        ) : (
+                            <TrackTable
+                                tracks={tracks}
+                                showArtistColumn={false}
+                                albumArtList={viewMode === 'grid'}
+                            />
+                        )}
                     </>
                 )}
             </div>
