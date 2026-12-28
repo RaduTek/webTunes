@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTypeAhead } from '@/hooks/useTypeAhead';
 import { focusItem, getPageSize, navigateList, revealItem } from '@/utils/listNavigation';
 import { LoadingArea } from './LoadingArea';
 import styles from './ListPane.module.css';
@@ -36,15 +37,19 @@ export function ListPane({ title, items, selectedId, loading, emptyMessage }: Li
         }
     }, [selectedId, loading]);
 
+    const typeAhead = useTypeAhead();
+
     const handleKeyDown = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
         const list = listRef.current;
         if (!list) {
             return;
         }
-        const next = navigateList(event, index, items.length, {
-            pageSize: getPageSize(list, event.currentTarget),
-        });
-        if (next === null || next === index) {
+        const next =
+            typeAhead(event, () => items.map((item) => item.label)) ??
+            navigateList(event, index, items.length, {
+                pageSize: getPageSize(list, event.currentTarget),
+            });
+        if (next === null || next < 0 || next === index) {
             return;
         }
         // Replaced, so that Back doesn't retrace every item passed over

@@ -4,6 +4,7 @@ import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { PlayIcon } from '@/components/icons/TransportIcons';
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
+import { useTypeAhead } from '@/hooks/useTypeAhead';
 import type { Album } from '@/types/media';
 import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
 import { queueDragSource } from '@/utils/queueDrag';
@@ -26,17 +27,21 @@ export function AlbumGrid({
     const [focusedId, setFocusedId] = useState<string | null>(null);
     const tabStopId = albums.some((album) => album.id === focusedId) ? focusedId : albums[0]?.id;
 
+    const typeAhead = useTypeAhead();
+
     const handleKeyDown = (event: KeyboardEvent<HTMLElement>, index: number) => {
         const wrap = wrapRef.current;
         if (!wrap) {
             return;
         }
         const cards = Array.from(wrap.querySelectorAll('article'));
-        const next = navigateList(event, index, albums.length, {
-            pageSize: getPageSize(wrap, event.currentTarget),
-            columns: cards.filter((card) => card.offsetTop === cards[0].offsetTop).length,
-        });
-        const link = next === null ? null : cards[next].querySelector('a');
+        const next =
+            typeAhead(event, () => albums.map((album) => album.title)) ??
+            navigateList(event, index, albums.length, {
+                pageSize: getPageSize(wrap, event.currentTarget),
+                columns: cards.filter((card) => card.offsetTop === cards[0].offsetTop).length,
+            });
+        const link = next === null || next < 0 ? null : cards[next].querySelector('a');
         if (link) {
             // One row of context is already several albums
             focusItem(wrap, link, 1);

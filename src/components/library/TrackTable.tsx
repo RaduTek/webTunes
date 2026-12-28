@@ -11,9 +11,11 @@ import {
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { useTrackMenuItems } from '@/components/menu/useTrackMenuItems';
+import { useTypeAhead } from '@/hooks/useTypeAhead';
 import { usePlayer } from '@/state/PlayerContext';
 import type { Track } from '@/types/media';
 import type { SortDirection, SortField } from '@/types/source';
+import { formatDuration } from '@/utils/format';
 import { focusItem, getPageSize, navigateList, revealItem } from '@/utils/listNavigation';
 import {
     applyColumnResize,
@@ -64,6 +66,23 @@ function compareTracks(a: Track, b: Track, field: SortField, direction: SortDire
             break;
     }
     return direction === 'asc' ? result : -result;
+}
+
+/** What a track shows in a column, which is what typing jumps by. */
+function columnText(track: Track, field: SortField): string {
+    switch (field) {
+        case 'title':
+        case 'artist':
+        case 'album':
+        case 'genre':
+            return track[field];
+        case 'duration':
+            return formatDuration(track.durationSeconds);
+        case 'plays':
+            return String(track.playCount);
+        case 'trackNumber':
+            return String(track.trackNumber);
+    }
 }
 
 /**
@@ -350,6 +369,23 @@ export function TrackTable({
         }
     };
 
+    const typeAhead = useTypeAhead();
+    // On the whole table, so that typing also works right after clicking a column header
+    const handleTypeAhead = (event: ReactKeyboardEvent) => {
+        const index = typeAhead(event, () =>
+            sortedTracks.map((track) => columnText(track, sortField)),
+        );
+        if (index === null || index < 0) {
+            return;
+        }
+        const track = sortedTracks[index];
+        const row = rowRefs.current.get(track.id);
+        selectTrack(track);
+        if (row && bodyWrapRef.current) {
+            focusItem(bodyWrapRef.current, row);
+        }
+    };
+
     // Rows are memoized, so they reach the current handlers through a ref that never changes
     const handlersRef = useRef<TrackRowHandlers>(null!);
     handlersRef.current = {
@@ -418,7 +454,7 @@ export function TrackTable({
     );
 
     return (
-        <div className={styles.tableContainer}>
+        <div className={styles.tableContainer} onKeyDown={handleTypeAhead}>
             <div
                 ref={headerWrapRef}
                 className={styles.headerWrap}
