@@ -14,6 +14,8 @@ export interface PlayerState {
     volume: number;
     isMuted: boolean;
     shuffle: boolean;
+    /** While shuffled, the unshuffled position of each queue entry; otherwise null. */
+    shuffleOrder: number[] | null;
     repeat: RepeatMode;
     error: string | null;
 }

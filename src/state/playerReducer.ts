@@ -11,21 +11,22 @@ export const INITIAL_PLAYER_STATE: PlayerState = {
     volume: 0.85,
     isMuted: false,
     shuffle: false,
+    shuffleOrder: null,
     repeat: 'off',
     error: null,
 };
 
 export type PlayerAction =
-    | { type: 'PLAY_QUEUE'; queue: Track[]; startIndex: number }
+    | { type: 'PLAY_QUEUE'; queue: Track[]; startIndex: number; random?: () => number }
     | { type: 'SET_PLAYING'; isPlaying: boolean }
     | { type: 'SET_LOADING'; isLoading: boolean }
     | { type: 'SET_TIME'; currentTime: number }
     | { type: 'SET_DURATION'; duration: number }
     | { type: 'SET_VOLUME'; volume: number }
     | { type: 'TOGGLE_MUTE' }
-    | { type: 'TOGGLE_SHUFFLE' }
+    | { type: 'TOGGLE_SHUFFLE'; random?: () => number }
     | { type: 'CYCLE_REPEAT' }
-    | { type: 'NEXT_TRACK'; randomValue?: number; autoAdvance?: boolean }
+    | { type: 'NEXT_TRACK'; autoAdvance?: boolean }
     | { type: 'PREV_TRACK' }
     | { type: 'SET_ERROR'; error: string | null }
     | { type: 'CLEAR_QUEUE' };
@@ -40,9 +41,31 @@ function nextRepeatMode(current: RepeatMode): RepeatMode {
     return 'off';
 }
 
+/** Moves the track at `currentIndex` to the top and randomizes the rest. */
+function shuffleQueue(queue: Track[], currentIndex: number, random: () => number) {
+    const rest = queue.map((_, index) => index).filter((index) => index !== currentIndex);
+    for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    const shuffleOrder = [currentIndex, ...rest];
+    return {
+        queue: shuffleOrder.map((index) => queue[index]),
+        currentIndex: 0,
+        shuffleOrder,
+    };
+}
+
+function unshuffleQueue(queue: Track[], currentIndex: number, shuffleOrder: number[]) {
+    const restored = new Array<Track>(queue.length);
+    shuffleOrder.forEach((originalIndex, index) => {
+        restored[originalIndex] = queue[index];
+    });
+    return { queue: restored, currentIndex: shuffleOrder[currentIndex], shuffleOrder: null };
+}
+
 export function pickNextIndex(
     state: PlayerState,
-    randomValue = Math.random(),
     autoAdvance = false,
 ): { nextIndex: number; shouldKeepPlaying: boolean } {
     const length = state.queue.length;
@@ -52,14 +75,6 @@ export function pickNextIndex(
 
     if (autoAdvance && state.repeat === 'one') {
         return { nextIndex: state.currentIndex, shouldKeepPlaying: true };
-    }
-
-    if (state.shuffle && length > 1) {
-        const offset = 1 + Math.floor(randomValue * (length - 1));
-        return {
-            nextIndex: (state.currentIndex + offset) % length,
-            shouldKeepPlaying: true,
-        };
     }
 
     if (state.currentIndex + 1 < length) {
@@ -81,10 +96,12 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
             }
             const safeIndex = Math.max(0, Math.min(action.startIndex, action.queue.length - 1));
             const target = action.queue[safeIndex];
+            const order = state.shuffle
+                ? shuffleQueue(action.queue, safeIndex, action.random ?? Math.random)
+                : { queue: action.queue, currentIndex: safeIndex, shuffleOrder: null };
             return {
                 ...state,
-                queue: action.queue,
-                currentIndex: safeIndex,
+                ...order,
                 isPlaying: true,
                 isLoading: true,
                 currentTime: 0,
@@ -110,16 +127,29 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
         }
         case 'TOGGLE_MUTE':
             return { ...state, isMuted: !state.isMuted };
-        case 'TOGGLE_SHUFFLE':
-            return { ...state, shuffle: !state.shuffle };
+        case 'TOGGLE_SHUFFLE': {
+            const shuffle = !state.shuffle;
+            if (state.currentIndex < 0) {
+                return { ...state, shuffle };
+            }
+            if (shuffle) {
+                return {
+                    ...state,
+                    ...shuffleQueue(state.queue, state.currentIndex, action.random ?? Math.random),
+                    shuffle,
+                };
+            }
+            return {
+                ...state,
+                ...(state.shuffleOrder &&
+                    unshuffleQueue(state.queue, state.currentIndex, state.shuffleOrder)),
+                shuffle,
+            };
+        }
         case 'CYCLE_REPEAT':
             return { ...state, repeat: nextRepeatMode(state.repeat) };
         case 'NEXT_TRACK': {
-            const { nextIndex, shouldKeepPlaying } = pickNextIndex(
-                state,
-                action.randomValue,
-                action.autoAdvance,
-            );
+            const { nextIndex, shouldKeepPlaying } = pickNextIndex(state, action.autoAdvance);
             if (nextIndex < 0) {
                 return state;
             }

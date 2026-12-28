@@ -102,17 +102,47 @@ describe('playerReducer', () => {
         expect(repeated.isPlaying).toBe(true);
     });
 
-    it('picks a different track when shuffle is enabled', () => {
+    it('moves the current track to the top when shuffle is enabled', () => {
+        const playing = playerReducer(INITIAL_PLAYER_STATE, {
+            type: 'PLAY_QUEUE',
+            queue: SAMPLE_TRACKS,
+            startIndex: 1,
+        });
+
+        const shuffled = playerReducer(playing, { type: 'TOGGLE_SHUFFLE', random: () => 0 });
+        expect(shuffled.currentIndex).toBe(0);
+        expect(shuffled.queue.map((track) => track.id)).toEqual(['t2', 't3', 't1']);
+
+        const next = playerReducer(shuffled, { type: 'NEXT_TRACK' });
+        expect(next.currentIndex).toBe(1);
+    });
+
+    it('restores the previous order when shuffle is disabled', () => {
         let state = playerReducer(INITIAL_PLAYER_STATE, {
             type: 'PLAY_QUEUE',
             queue: SAMPLE_TRACKS,
-            startIndex: 0,
+            startIndex: 1,
         });
-        state = playerReducer(state, { type: 'TOGGLE_SHUFFLE' });
+        state = playerReducer(state, { type: 'TOGGLE_SHUFFLE', random: () => 0 });
+        state = playerReducer(state, { type: 'NEXT_TRACK' });
 
-        const shuffled = playerReducer(state, { type: 'NEXT_TRACK', randomValue: 0.5 });
-        expect(shuffled.currentIndex).not.toBe(0);
-        expect(shuffled.isPlaying).toBe(true);
+        const restored = playerReducer(state, { type: 'TOGGLE_SHUFFLE' });
+        expect(restored.queue).toEqual(SAMPLE_TRACKS);
+        expect(restored.currentIndex).toBe(2);
+    });
+
+    it('shuffles a newly played queue while shuffle is enabled', () => {
+        let state = playerReducer(INITIAL_PLAYER_STATE, { type: 'TOGGLE_SHUFFLE' });
+        state = playerReducer(state, {
+            type: 'PLAY_QUEUE',
+            queue: SAMPLE_TRACKS,
+            startIndex: 2,
+            random: () => 0,
+        });
+
+        expect(state.currentIndex).toBe(0);
+        expect(state.queue.map((track) => track.id)).toEqual(['t3', 't2', 't1']);
+        expect(playerReducer(state, { type: 'TOGGLE_SHUFFLE' }).queue).toEqual(SAMPLE_TRACKS);
     });
 
     it('restarts current track on PREV_TRACK when past 3 seconds', () => {
