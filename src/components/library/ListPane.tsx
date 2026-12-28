@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { focusItem, getPageSize, navigateList, revealItem } from '@/utils/listNavigation';
+import { LoadingArea } from './LoadingArea';
 import styles from './ListPane.module.css';
 
 export interface ListPaneItem {
@@ -15,18 +16,10 @@ interface ListPaneProps {
     items: ListPaneItem[];
     selectedId: string | null;
     loading: boolean;
-    loadingMessage: string;
     emptyMessage: string;
 }
 
-export function ListPane({
-    title,
-    items,
-    selectedId,
-    loading,
-    loadingMessage,
-    emptyMessage,
-}: ListPaneProps) {
+export function ListPane({ title, items, selectedId, loading, emptyMessage }: ListPaneProps) {
     const navigate = useNavigate();
     const listRef = useRef<HTMLUListElement>(null);
     const clickedIdRef = useRef<string | null>(null);
@@ -63,35 +56,35 @@ export function ListPane({
             <div className={styles.header}>
                 {title} ({items.length})
             </div>
-            {loading ? (
-                <div className={styles.hint}>{loadingMessage}</div>
-            ) : items.length === 0 ? (
-                <div className={styles.hint}>{emptyMessage}</div>
-            ) : (
-                <ul ref={listRef} className={styles.list}>
-                    {items.map((item, index) => (
-                        <li key={item.id}>
-                            <Link
-                                to={item.to}
-                                tabIndex={item.id === tabStopId ? 0 : -1}
-                                aria-current={item.id === selectedId ? 'true' : undefined}
-                                onClick={(event) => {
-                                    if (item.id !== selectedId) {
-                                        clickedIdRef.current = item.id;
-                                    }
-                                    // Safari doesn't focus links on click
-                                    event.currentTarget.focus({ preventScroll: true });
-                                }}
-                                onKeyDown={(event) => handleKeyDown(event, index)}
-                                className={`${styles.item} ${item.id === selectedId ? styles.selected : ''}`}
-                            >
-                                <span className={styles.label}>{item.label}</span>
-                                <span className={styles.count}>{item.count}</span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <LoadingArea loading={loading}>
+                {items.length === 0 ? (
+                    !loading && <div className={styles.hint}>{emptyMessage}</div>
+                ) : (
+                    <ul ref={listRef} className={styles.list}>
+                        {items.map((item, index) => (
+                            <li key={item.id}>
+                                <Link
+                                    to={item.to}
+                                    tabIndex={item.id === tabStopId ? 0 : -1}
+                                    aria-current={item.id === selectedId ? 'true' : undefined}
+                                    onClick={(event) => {
+                                        if (item.id !== selectedId) {
+                                            clickedIdRef.current = item.id;
+                                        }
+                                        // Safari doesn't focus links on click
+                                        event.currentTarget.focus({ preventScroll: true });
+                                    }}
+                                    onKeyDown={(event) => handleKeyDown(event, index)}
+                                    className={`${styles.item} ${item.id === selectedId ? styles.selected : ''}`}
+                                >
+                                    <span className={styles.label}>{item.label}</span>
+                                    <span className={styles.count}>{item.count}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </LoadingArea>
         </div>
     );
 }

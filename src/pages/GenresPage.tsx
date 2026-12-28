@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { ListPane } from '@/components/library/ListPane';
+import { LoadingArea } from '@/components/library/LoadingArea';
 import { TrackTable } from '@/components/library/TrackTable';
-import { useBusyCursor } from '@/hooks/useBusyCursor';
+import { useLibraryLoad } from '@/hooks/useLibraryLoad';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
-import type { Genre, Track } from '@/types/media';
 import { summarizeTracks } from '@/utils/format';
 import styles from './GenresPage.module.css';
 
@@ -16,81 +16,43 @@ export function GenresPage() {
     const { provider, setStatusSummary } = useSource();
     const { viewMode } = useViewMode();
 
-    const [genres, setGenres] = useState<Genre[]>([]);
-    const [tracks, setTracks] = useState<Track[]>([]);
-    const [loadingGenres, setLoadingGenres] = useState(true);
-    const [loadingTracks, setLoadingTracks] = useState(false);
-    useBusyCursor(loadingGenres || loadingTracks);
-
-    useEffect(() => {
-        let cancelled = false;
-        setLoadingGenres(true);
-
-        provider
-            .getGenres()
-            .then((loaded) => {
-                if (cancelled) {
-                    return;
-                }
-                setGenres(loaded.filter((genre) => genre.trackCount > 0));
-            })
-            .catch(() => {
-                if (!cancelled) {
-                    setGenres([]);
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setLoadingGenres(false);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [provider]);
-
-    useEffect(() => {
-        if (!loadingGenres && !genreName && genres.length > 0) {
-            navigate(`/music/genres/${encodeURIComponent(genres[0].name)}`, { replace: true });
-        }
-    }, [loadingGenres, genres, genreName, navigate]);
-
-    useEffect(() => {
-        if (!genreName) {
-            setTracks([]);
-            return;
-        }
-        let cancelled = false;
-        setLoadingTracks(true);
-        const decoded = decodeURIComponent(genreName);
-
-        provider
-            .getTracks({ genre: decoded })
-            .then((loaded) => {
-                if (cancelled) {
-                    return;
-                }
-                setTracks(loaded);
-                setStatusSummary(summarizeTracks(loaded));
-            })
-            .catch(() => {
-                if (!cancelled) {
-                    setTracks([]);
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setLoadingTracks(false);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [genreName, provider, setStatusSummary]);
-
     const activeGenre = genreName ? decodeURIComponent(genreName) : null;
+
+    const loadList = useCallback(async () => {
+        const loaded = await provider.getGenres();
+        return loaded.filter((genre) => genre.trackCount > 0);
+    }, [provider]);
+    const list = useLibraryLoad(loadList, 'Failed to load genres.');
+    const genres = list.data ?? [];
+
+    useEffect(() => {
+        if (!list.loading && !genreName && list.data && list.data.length > 0) {
+            navigate(`/music/genres/${encodeURIComponent(list.data[0].name)}`, { replace: true });
+        }
+    }, [list.loading, list.data, genreName, navigate]);
+
+    const loadTracks = useCallback(
+        async () => ({
+            genre: activeGenre!,
+            tracks: await provider.getTracks({ genre: activeGenre! }),
+        }),
+        [provider, activeGenre],
+    );
+    const { data, loading } = useLibraryLoad(
+        activeGenre ? loadTracks : null,
+        'Failed to load tracks.',
+    );
+
+    useEffect(() => {
+        if (data) {
+            setStatusSummary(summarizeTracks(data.tracks));
+        }
+    }, [data, setStatusSummary]);
+
+    const tracks = data?.tracks ?? [];
+    const emptyMessage = data
+        ? `No tracks found in genre "${data.genre}".`
+        : 'Select a genre to browse tracks.';
 
     return (
         <div className={styles.splitView}>
@@ -103,34 +65,27 @@ export function GenresPage() {
                     to: `/music/genres/${encodeURIComponent(genre.name)}`,
                 }))}
                 selectedId={activeGenre}
-                loading={loadingGenres}
-                loadingMessage="Loading genres..."
+                loading={list.loading}
                 emptyMessage="No genres found."
             />
 
             <div className={styles.tracksPane}>
-                {loadingTracks ? (
-                    <div className={styles.hint}>Loading tracks...</div>
-                ) : viewMode === 'coverflow' ? (
-                    <CoverFlowSplitView
-                        tracks={tracks}
-                        emptyMessage={
-                            activeGenre
-                                ? `No tracks found in genre "${activeGenre}".`
-                                : 'Select a genre to browse tracks.'
-                        }
-                    />
-                ) : (
-                    <TrackTable
-                        tracks={tracks}
-                        albumArtList={viewMode === 'grid'}
-                        emptyMessage={
-                            activeGenre
-                                ? `No tracks found in genre "${activeGenre}".`
-                                : 'Select a genre to browse tracks.'
-                        }
-                    />
-                )}
+                <LoadingArea loading={loading}>
+                    {loading && !data ? null : viewMode === 'coverflow' ? (
+                        <CoverFlowSplitView
+                            key={data?.genre}
+                            tracks={tracks}
+                            emptyMessage={emptyMessage}
+                        />
+                    ) : (
+                        <TrackTable
+                            key={data?.genre}
+                            tracks={tracks}
+                            albumArtList={viewMode === 'grid'}
+                            emptyMessage={emptyMessage}
+                        />
+                    )}
+                </LoadingArea>
             </div>
         </div>
     );

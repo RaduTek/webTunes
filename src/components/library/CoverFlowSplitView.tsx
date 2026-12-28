@@ -194,6 +194,8 @@ export function CoverFlowSplitView({
                 aria-label="Cover Flow"
             >
                 <CoverFlow
+                    // Remounted when results appear, so that its listeners attach to the stage
+                    key={albums.length === 0 ? 'empty' : 'filled'}
                     albums={albums}
                     activeAlbumId={activeAlbumId}
                     externalSelectSeq={externalSelectSeq}

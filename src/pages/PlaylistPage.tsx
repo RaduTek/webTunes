@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { PlayIcon } from '@/components/icons/TransportIcons';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
+import { LoadingArea } from '@/components/library/LoadingArea';
 import { TrackTable } from '@/components/library/TrackTable';
-import { useBusyCursor } from '@/hooks/useBusyCursor';
+import { useLibraryLoad } from '@/hooks/useLibraryLoad';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
-import type { Track } from '@/types/media';
 import { summarizeTracks } from '@/utils/format';
 import styles from './PlaylistPage.module.css';
 
@@ -17,47 +17,24 @@ export function PlaylistPage() {
     const { playTrack } = usePlayer();
     const { viewMode } = useViewMode();
 
-    const [tracks, setTracks] = useState<Track[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    useBusyCursor(loading);
-
     const decodedId = playlistId ? decodeURIComponent(playlistId) : '';
     const playlist = playlists.find((item) => item.id === decodedId);
 
+    const load = useCallback(
+        async () => ({ id: decodedId, tracks: await provider.getPlaylistTracks(decodedId) }),
+        [provider, decodedId],
+    );
+    const { data, loading, error } = useLibraryLoad(
+        decodedId ? load : null,
+        'Failed to load playlist.',
+    );
+    const tracks = data?.tracks ?? [];
+
     useEffect(() => {
-        if (!decodedId) {
-            return;
+        if (data) {
+            setStatusSummary(summarizeTracks(data.tracks));
         }
-        let cancelled = false;
-        setLoading(true);
-        setError(null);
-
-        provider
-            .getPlaylistTracks(decodedId)
-            .then((loaded) => {
-                if (cancelled) {
-                    return;
-                }
-                setTracks(loaded);
-                setStatusSummary(summarizeTracks(loaded));
-            })
-            .catch((err: unknown) => {
-                if (cancelled) {
-                    return;
-                }
-                setError(err instanceof Error ? err.message : 'Failed to load playlist.');
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setLoading(false);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [decodedId, provider, setStatusSummary]);
+    }, [data, setStatusSummary]);
 
     return (
         <div className={styles.page}>
@@ -76,25 +53,32 @@ export function PlaylistPage() {
                             playTrack(tracks[0], tracks);
                         }
                     }}
-                    disabled={tracks.length === 0}
+                    disabled={loading || tracks.length === 0}
                 >
                     <PlayIcon width="12" height="12" />
                     <span>Play Playlist</span>
                 </button>
             </div>
 
-            {loading ? (
-                <div className={styles.status}>Loading playlist tracks...</div>
-            ) : error ? (
+            {error ? (
                 <div className={styles.error}>{error}</div>
-            ) : viewMode === 'coverflow' ? (
-                <CoverFlowSplitView tracks={tracks} emptyMessage="This playlist is empty." />
             ) : (
-                <TrackTable
-                    tracks={tracks}
-                    albumArtList={viewMode === 'grid'}
-                    emptyMessage="This playlist is empty."
-                />
+                <LoadingArea loading={loading}>
+                    {!data ? null : viewMode === 'coverflow' ? (
+                        <CoverFlowSplitView
+                            key={data.id}
+                            tracks={tracks}
+                            emptyMessage="This playlist is empty."
+                        />
+                    ) : (
+                        <TrackTable
+                            key={data.id}
+                            tracks={tracks}
+                            albumArtList={viewMode === 'grid'}
+                            emptyMessage="This playlist is empty."
+                        />
+                    )}
+                </LoadingArea>
             )}
         </div>
     );
