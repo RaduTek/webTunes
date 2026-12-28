@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { TrackTable } from '@/components/library/TrackTable';
+import { useBusyCursor } from '@/hooks/useBusyCursor';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
 import type { Track } from '@/types/media';
@@ -12,6 +13,7 @@ export function SongsPage() {
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    useBusyCursor(loading);
 
     useEffect(() => {
         let cancelled = false;

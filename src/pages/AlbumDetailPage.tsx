@@ -6,6 +6,7 @@ import { ChevronLeftIcon } from '@/components/icons/ViewIcons';
 import { TrackTable } from '@/components/library/TrackTable';
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
+import { useBusyCursor } from '@/hooks/useBusyCursor';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import type { Album, Track } from '@/types/media';
@@ -23,6 +24,7 @@ export function AlbumDetailPage() {
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    useBusyCursor(loading);
 
     useEffect(() => {
         if (!albumId) {

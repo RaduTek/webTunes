@@ -6,6 +6,7 @@ import { ListPane } from '@/components/library/ListPane';
 import { TrackTable } from '@/components/library/TrackTable';
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
+import { useBusyCursor } from '@/hooks/useBusyCursor';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
@@ -29,6 +30,7 @@ export function ArtistsPage() {
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loadingList, setLoadingList] = useState(true);
     const [loadingDetail, setLoadingDetail] = useState(false);
+    useBusyCursor(loadingList || loadingDetail);
 
     useEffect(() => {
         let cancelled = false;

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { PlayIcon } from '@/components/icons/TransportIcons';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { TrackTable } from '@/components/library/TrackTable';
+import { useBusyCursor } from '@/hooks/useBusyCursor';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
@@ -19,6 +20,7 @@ export function PlaylistPage() {
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    useBusyCursor(loading);
 
     const decodedId = playlistId ? decodeURIComponent(playlistId) : '';
     const playlist = playlists.find((item) => item.id === decodedId);

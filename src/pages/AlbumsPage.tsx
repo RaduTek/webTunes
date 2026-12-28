@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlbumGrid } from '@/components/library/AlbumGrid';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { TrackTable } from '@/components/library/TrackTable';
+import { useBusyCursor } from '@/hooks/useBusyCursor';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
@@ -15,6 +16,7 @@ export function AlbumsPage() {
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    useBusyCursor(loading);
 
     useEffect(() => {
         let cancelled = false;

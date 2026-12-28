@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
 import { ListPane } from '@/components/library/ListPane';
 import { TrackTable } from '@/components/library/TrackTable';
+import { useBusyCursor } from '@/hooks/useBusyCursor';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
 import type { Genre, Track } from '@/types/media';
@@ -19,6 +20,7 @@ export function GenresPage() {
     const [tracks, setTracks] = useState<Track[]>([]);
     const [loadingGenres, setLoadingGenres] = useState(true);
     const [loadingTracks, setLoadingTracks] = useState(false);
+    useBusyCursor(loadingGenres || loadingTracks);
 
     useEffect(() => {
         let cancelled = false;
