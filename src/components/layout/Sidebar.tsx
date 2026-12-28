@@ -1,14 +1,13 @@
 import type { KeyboardEvent } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import {
-    AlbumsIcon,
-    ArtistsIcon,
-    GenresIcon,
-    MusicNoteIcon,
-    PlaylistIcon,
-    PlusIcon,
-    ServerSourceIcon,
-} from '@/components/icons/SidebarIcons';
+import addGlyph from '@/assets/sidebar/add.svg';
+import albumsGlyph from '@/assets/sidebar/albums.svg';
+import artistsGlyph from '@/assets/sidebar/artists.svg';
+import genresGlyph from '@/assets/sidebar/genres.svg';
+import musicGlyph from '@/assets/sidebar/music.svg';
+import playlistGlyph from '@/assets/sidebar/playlist.svg';
+import serverGlyph from '@/assets/sidebar/server.svg';
+import { SidebarIcon } from '@/components/icons/SidebarIcon';
 import { useSource } from '@/state/SourceContext';
 import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
 import { NowPlayingArtwork } from './NowPlayingArtwork';
@@ -61,7 +60,7 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                     `${styles.navItem} ${isActive ? styles.active : ''}`
                                 }
                             >
-                                <MusicNoteIcon className={styles.icon} />
+                                <SidebarIcon glyph={musicGlyph} />
                                 <span className={styles.label}>Music</span>
                             </NavLink>
                         </li>
@@ -72,7 +71,7 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                     `${styles.navItem} ${isActive ? styles.active : ''}`
                                 }
                             >
-                                <AlbumsIcon className={styles.icon} />
+                                <SidebarIcon glyph={albumsGlyph} />
                                 <span className={styles.label}>Albums</span>
                             </NavLink>
                         </li>
@@ -83,7 +82,7 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                     `${styles.navItem} ${isActive ? styles.active : ''}`
                                 }
                             >
-                                <ArtistsIcon className={styles.icon} />
+                                <SidebarIcon glyph={artistsGlyph} />
                                 <span className={styles.label}>Artists</span>
                             </NavLink>
                         </li>
@@ -94,7 +93,7 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                     `${styles.navItem} ${isActive ? styles.active : ''}`
                                 }
                             >
-                                <GenresIcon className={styles.icon} />
+                                <SidebarIcon glyph={genresGlyph} />
                                 <span className={styles.label}>Genres</span>
                             </NavLink>
                         </li>
@@ -119,7 +118,7 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                                 : 'Built-in offline demo catalog')
                                         }
                                     >
-                                        <ServerSourceIcon className={styles.icon} />
+                                        <SidebarIcon glyph={serverGlyph} />
                                         <span className={styles.label}>{source.name}</span>
                                         {isSelected && (
                                             <span
@@ -138,7 +137,7 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                     `${styles.navItem} ${isActive ? styles.active : ''}`
                                 }
                             >
-                                <PlusIcon className={styles.icon} />
+                                <SidebarIcon glyph={addGlyph} />
                                 <span className={styles.label}>Manage Sources...</span>
                             </NavLink>
                         </li>
@@ -159,7 +158,7 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                             `${styles.navItem} ${isActive ? styles.active : ''}`
                                         }
                                     >
-                                        <PlaylistIcon className={styles.icon} />
+                                        <SidebarIcon glyph={playlistGlyph} />
                                         <span className={styles.label}>{playlist.name}</span>
                                     </NavLink>
                                 </li>

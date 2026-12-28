@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+    <path d="M6 4l9-3v12h-1V6L7 8.300V15H6z"/>
+    <path fill-opacity=".5" d="M7 8.300L14 6V4L7 6.300z"/>
+    <path d="M6 4l9-3v3L6 7z"/>
+    <ellipse cx="4.500" cy="14.700" rx="2.600" ry="2.100"/>
+    <ellipse cx="12.500" cy="12.700" rx="2.600" ry="2.100"/>
+</svg>

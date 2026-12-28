@@ -45,6 +45,12 @@
     --wt-sidebar-section-shadow: 0 1px 0 #fff;
     --wt-sidebar-item-text: #1e242b;
     --wt-sidebar-icon-color: #546172;
+    /* Source list icons: masked gradients, sampled from iTunes 10.6.3 resource 441 */
+    --wt-sidebar-icon-fill: linear-gradient(180deg, #737c8c 10%, #848c9b 60%, #757e8e 95%);
+    --wt-sidebar-icon-fill-selected: linear-gradient(180deg, #ffffff 20%, #e4e4e4 90%);
+    --wt-sidebar-icon-filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.72));
+    --wt-sidebar-icon-filter-selected: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.24))
+        drop-shadow(0 0 1px rgba(0, 0, 0, 0.2));
     --wt-sidebar-selection-bg: linear-gradient(180deg, #6298e8 0%, #3a75d7 100%);
     --wt-sidebar-selection-border-top: #4f85db;
     --wt-sidebar-selection-border-bottom: #2c62bd;

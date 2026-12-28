@@ -40,10 +40,10 @@
 .navItem {
     width: 100%;
     height: var(--wt-table-row-height);
-    padding: 0 10px 0 16px;
+    padding: 0 10px 0 14px;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 5px;
     color: var(--wt-sidebar-item-text);
     font-size: var(--wt-font-size-sm);
     text-align: left;
@@ -60,6 +60,8 @@
 }
 
 .active {
+    --wt-sidebar-icon-current-fill: var(--wt-sidebar-icon-fill-selected);
+    --wt-sidebar-icon-current-filter: var(--wt-sidebar-icon-filter-selected);
     background: var(--wt-sidebar-selection-bg);
     border-top-color: var(--wt-sidebar-selection-border-top);
     border-bottom-color: var(--wt-sidebar-selection-border-bottom);
@@ -70,16 +72,6 @@
 
 .active:hover {
     background: var(--wt-sidebar-selection-bg);
-}
-
-.icon {
-    flex-shrink: 0;
-    color: var(--wt-sidebar-icon-color);
-}
-
-.active .icon {
-    color: #ffffff;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
 
 .label {

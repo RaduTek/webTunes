@@ -1,0 +1,13 @@
+.icon {
+    display: block;
+    flex-shrink: 0;
+    filter: var(--wt-sidebar-icon-current-filter, var(--wt-sidebar-icon-filter));
+}
+
+.glyph {
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: var(--wt-sidebar-icon-current-fill, var(--wt-sidebar-icon-fill));
+    mask: var(--glyph) center / 100% 100% no-repeat;
+}
