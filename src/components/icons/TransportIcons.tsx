@@ -4,43 +4,77 @@ type IconProps = SVGProps<SVGSVGElement>;
 
 export function PlayIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...props}>
-            <path d="M4.2 2.6L13.2 8l-9 5.4V2.6z" fill="currentColor" />
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" {...props}>
+            <path
+                d="M4.2 2.4L17.6 10 4.2 17.6V2.4z"
+                fill="currentColor"
+                stroke="rgba(0, 0, 0, 0.35)"
+                strokeWidth="0.7"
+                strokeLinejoin="round"
+            />
         </svg>
     );
 }
 
 export function PauseIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...props}>
-            <rect x="3.5" y="2.8" width="3.2" height="10.4" rx="0.6" fill="currentColor" />
-            <rect x="9.3" y="2.8" width="3.2" height="10.4" rx="0.6" fill="currentColor" />
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" {...props}>
+            <rect
+                x="3.6"
+                y="2.6"
+                width="4.8"
+                height="14.8"
+                rx="0.6"
+                fill="currentColor"
+                stroke="rgba(0, 0, 0, 0.35)"
+                strokeWidth="0.7"
+            />
+            <rect
+                x="11.6"
+                y="2.6"
+                width="4.8"
+                height="14.8"
+                rx="0.6"
+                fill="currentColor"
+                stroke="rgba(0, 0, 0, 0.35)"
+                strokeWidth="0.7"
+            />
         </svg>
     );
 }
 
 export function PrevIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" {...props}>
-            <path d="M8.4 8L14 4.2v7.6L8.4 8zM2.6 8l5.6-3.8v7.6L2.6 8z" fill="currentColor" />
-            <rect x="1.6" y="4.2" width="1.4" height="7.6" fill="currentColor" />
+        <svg viewBox="0 0 22 16" width="18" height="13" aria-hidden="true" {...props}>
+            <path
+                d="M11 8L20.4 2.1v11.8L11 8zM1.6 8L11 2.1v11.8L1.6 8z"
+                fill="currentColor"
+                stroke="rgba(0, 0, 0, 0.35)"
+                strokeWidth="0.65"
+                strokeLinejoin="round"
+            />
         </svg>
     );
 }
 
 export function NextIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" {...props}>
-            <path d="M7.6 8L2 4.2v7.6L7.6 8zm5.8 0L7.8 4.2v7.6L13.4 8z" fill="currentColor" />
-            <rect x="13" y="4.2" width="1.4" height="7.6" fill="currentColor" />
+        <svg viewBox="0 0 22 16" width="18" height="13" aria-hidden="true" {...props}>
+            <path
+                d="M11 8L1.6 2.1v11.8L11 8zm9.4 0L11 2.1v11.8L20.4 8z"
+                fill="currentColor"
+                stroke="rgba(0, 0, 0, 0.35)"
+                strokeWidth="0.65"
+                strokeLinejoin="round"
+            />
         </svg>
     );
 }
 
 export function VolumeMuteIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" {...props}>
-            <path d="M2 6h2.8L8.5 3v10L4.8 10H2V6z" fill="currentColor" />
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...props}>
+            <path d="M2 5.8h2.8L8.5 2.8v10.4L4.8 10.2H2V5.8z" fill="currentColor" />
             <path
                 d="M11 6l3.5 4M14.5 6L11 10"
                 stroke="currentColor"
@@ -53,10 +87,10 @@ export function VolumeMuteIcon(props: IconProps) {
 
 export function VolumeLowIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" {...props}>
-            <path d="M2.5 6h2.8L9 3v10l-3.7-3H2.5V6z" fill="currentColor" />
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...props}>
+            <path d="M3 5.8h2.8L9.5 2.8v10.4L5.8 10.2H3V5.8z" fill="currentColor" />
             <path
-                d="M11.2 6.1a2.8 2.8 0 0 1 0 3.8"
+                d="M11.6 6.2a2.6 2.6 0 0 1 0 3.6"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.4"
@@ -68,10 +102,10 @@ export function VolumeLowIcon(props: IconProps) {
 
 export function VolumeHighIcon(props: IconProps) {
     return (
-        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" {...props}>
-            <path d="M1.5 6h2.6L7.8 3v10l-3.7-3H1.5V6z" fill="currentColor" />
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...props}>
+            <path d="M1.5 5.8h2.6L7.8 2.8v10.4L4.1 10.2H1.5V5.8z" fill="currentColor" />
             <path
-                d="M10 5.9a3 3 0 0 1 0 4.2M12.2 4.1a5.5 5.5 0 0 1 0 7.8"
+                d="M9.9 5.9a3 3 0 0 1 0 4.2M12.1 4.1a5.5 5.5 0 0 1 0 7.8"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.35"

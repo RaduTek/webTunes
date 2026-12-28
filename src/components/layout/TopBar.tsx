@@ -11,6 +11,7 @@ import {
     VolumeMuteIcon,
 } from '@/components/icons/TransportIcons';
 import { ClearIcon, GridViewIcon, ListViewIcon, SearchIcon } from '@/components/icons/ViewIcons';
+import { useWheelSlider } from '@/hooks/useWheelSlider';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
 import { LcdDisplay } from './LcdDisplay';
@@ -24,6 +25,13 @@ export function TopBar() {
     const navigate = useNavigate();
 
     const effectiveVolume = state.isMuted ? 0 : state.volume;
+    const volumeWrapRef = useWheelSlider({
+        value: effectiveVolume,
+        min: 0,
+        max: 1,
+        stepPer100Px: 0.05,
+        onChange: setVolume,
+    });
 
     const handleVolumeChange = (event: ChangeEvent<HTMLInputElement>) => {
         setVolume(Number(event.target.value));
@@ -85,17 +93,43 @@ export function TopBar() {
                     >
                         {effectiveVolume === 0 ? <VolumeMuteIcon /> : <VolumeLowIcon />}
                     </button>
-                    <input
-                        type="range"
-                        className={styles.volumeSlider}
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        value={effectiveVolume}
-                        onChange={handleVolumeChange}
-                        aria-label="Volume"
-                    />
-                    <VolumeHighIcon className={styles.volumeMaxIcon} />
+
+                    <div ref={volumeWrapRef} className={styles.volumeTrackWrap}>
+                        <div className={styles.volumeTrack}>
+                            <div
+                                className={styles.volumeTrackFilled}
+                                style={{
+                                    width: `calc(${effectiveVolume} * (100% - 13px) + 6.5px)`,
+                                }}
+                            />
+                        </div>
+                        <div
+                            className={styles.volumeKnob}
+                            style={{
+                                left: `calc(${effectiveVolume} * (100% - 13px))`,
+                            }}
+                        />
+                        <input
+                            type="range"
+                            className={styles.volumeInput}
+                            min={0}
+                            max={1}
+                            step={0.01}
+                            value={effectiveVolume}
+                            onChange={handleVolumeChange}
+                            aria-label="Volume"
+                        />
+                    </div>
+
+                    <button
+                        type="button"
+                        className={styles.volumeIconBtn}
+                        onClick={() => setVolume(1)}
+                        title="Max Volume"
+                        aria-label="Max Volume"
+                    >
+                        <VolumeHighIcon />
+                    </button>
                 </div>
             </div>
 
