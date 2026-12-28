@@ -37,19 +37,19 @@
     --wt-chrome-border-light: rgba(255, 255, 255, 0.72);
     --wt-chrome-border-dark: #7d7d7d;
     --wt-divider-color: #b4b4b4;
-    --wt-subtle-divider: #e0e3e7;
+    --wt-subtle-divider: #cacfd6;
 
     /* Sidebar */
     --wt-sidebar-bg: #d6dde6;
     --wt-sidebar-section-text: #5a6778;
-    --wt-sidebar-section-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+    --wt-sidebar-section-shadow: 0 1px 0 #fff;
     --wt-sidebar-item-text: #1e242b;
     --wt-sidebar-icon-color: #546172;
     --wt-sidebar-selection-bg: linear-gradient(180deg, #6298e8 0%, #3a75d7 100%);
     --wt-sidebar-selection-border-top: #4f85db;
     --wt-sidebar-selection-border-bottom: #2c62bd;
     --wt-sidebar-selection-text: #ffffff;
-    --wt-sidebar-selection-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    --wt-sidebar-selection-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
 
     /* LCD Display */
     --wt-lcd-bg: linear-gradient(180deg, #e6ecdd 0%, #eef3e6 48%, #e4eadb 52%, #e9efe1 100%);
