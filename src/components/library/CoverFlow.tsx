@@ -1,6 +1,7 @@
 import {
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -15,6 +16,7 @@ import {
     COVERFLOW_FLICK_TIME,
     COVERFLOW_FLIP_TIME,
     clamp,
+    computeCoverFlip,
     computeCoverPlacement,
     computeCoverZIndex,
     computeEdgeDistance,
@@ -202,48 +204,72 @@ export function CoverFlow({
 
         const edgeDistance = computeEdgeDistance(m.stageWidth, m.coverSize);
 
+        // Turns either face of the flipping cover while it grows into the size of the card
+        const box = cardBoxRef.current;
+        const cardY = box.top + box.height / 2 - m.itemTop - m.coverSize / 2;
+        const turn = (
+            base: string,
+            ease: number,
+            deg: number,
+            ownW: number,
+            ownH: number,
+            ownY: number,
+        ) => {
+            const width = m.coverSize + (box.width - m.coverSize) * ease;
+            const height = m.coverSize + (box.height - m.coverSize) * ease;
+            return (
+                `${base} translateY(${(cardY * ease).toFixed(2)}px) rotateY(${deg.toFixed(2)}deg) ` +
+                `scale(${(width / ownW).toFixed(4)}, ${(height / ownH).toFixed(4)}) ` +
+                `translateY(${(-ownY).toFixed(2)}px)`
+            );
+        };
+
         // Update mounted cover transforms and brightness
         itemNodesRef.current.forEach((node, index) => {
             const offset = index - anim.position;
             const placement = computeCoverPlacement(offset, m.coverSize, edgeDistance);
             const zIndex = computeCoverZIndex(index, centerIndex, total);
-            let transform = placement.transform;
+            const isFlipping = index === anim.flipped;
+            const flip = isFlipping ? computeCoverFlip(placement.rotateY, anim.flip) : null;
 
-            if (index === anim.flipped && anim.flip > 0) {
-                const ease = anim.flip * anim.flip * (3 - 2 * anim.flip);
-                const angle = ease * 180;
-                const showBack = ease >= 0.5;
-                const box = cardBoxRef.current;
-                const cardY = box.top + box.height / 2 - m.itemTop - m.coverSize / 2;
-                const width = m.coverSize + (box.width - m.coverSize) * ease;
-                const height = m.coverSize + (box.height - m.coverSize) * ease;
-                const y = cardY * ease;
-
-                const turn = (deg: number, ownW: number, ownH: number, ownY: number) =>
-                    `${transform} translateY(${y.toFixed(2)}px) rotateY(${deg.toFixed(2)}deg) ` +
-                    `scale(${(width / ownW).toFixed(4)}, ${(height / ownH).toFixed(4)}) ` +
-                    `translateY(${(-ownY).toFixed(2)}px)`;
-
-                transform = turn(angle, m.coverSize, m.coverSize, 0);
-                node.style.opacity = showBack ? '0' : '1';
-
-                const cardNode = cardRef.current;
-                if (cardNode) {
-                    cardNode.style.transform =
-                        anim.flip === 1 && anim.position === anim.flipped
-                            ? 'none'
-                            : turn(angle - 180, box.width, box.height, cardY);
-                    cardNode.style.opacity = showBack ? '1' : '0';
-                }
-            } else {
-                node.style.opacity = '1';
-            }
-
+            node.style.visibility = flip?.showBack ? 'hidden' : '';
             node.style.zIndex = String(zIndex);
-            node.style.transform = transform;
+            node.style.transform = flip
+                ? turn(placement.transform, flip.ease, flip.angle, m.coverSize, m.coverSize, 0)
+                : placement.transform;
             node.style.filter =
                 placement.brightness < 0.999 ? `brightness(${placement.brightness})` : '';
         });
+
+        // The card is updated separately, as its cover may already be scrolled out of the window
+        const cardNode = cardRef.current;
+        if (cardNode) {
+            const index = anim.flipped;
+            const placement = computeCoverPlacement(
+                index - anim.position,
+                m.coverSize,
+                edgeDistance,
+            );
+            const flip = computeCoverFlip(placement.rotateY, anim.flip);
+            // Hidden rather than transparent, so the unseen face can't swallow clicks
+            cardNode.style.visibility = index !== -1 && flip.showBack ? '' : 'hidden';
+            cardNode.style.transform =
+                anim.flip === 1 && anim.position === index
+                    ? 'none'
+                    : turn(
+                          placement.transform,
+                          flip.ease,
+                          flip.angle - 180,
+                          box.width,
+                          box.height,
+                          cardY,
+                      );
+            // Rise above the controls only while centered; otherwise stack like the cover
+            cardNode.style.zIndex =
+                index === centerIndex ? '' : String(computeCoverZIndex(index, centerIndex, total));
+            cardNode.style.filter =
+                placement.brightness < 0.999 ? `brightness(${placement.brightness})` : '';
+        }
 
         // Fade caption out while flip card is open
         if (captionRef.current) {
@@ -279,10 +305,11 @@ export function CoverFlow({
         if (anim.rafId !== 0) {
             return;
         }
-        anim.lastFrameTime = performance.now() - 16;
+        // Timed from the first frame, so a slow render of the card doesn't skip part of the flip
+        anim.lastFrameTime = 0;
 
         const tick = (now: number) => {
-            const elapsed = clamp(now - anim.lastFrameTime, 1, 100);
+            const elapsed = anim.lastFrameTime === 0 ? 16 : clamp(now - anim.lastFrameTime, 1, 100);
             anim.lastFrameTime = now;
 
             anim.position = stepEase(anim.position, anim.target, elapsed, reducedMotionRef.current);
@@ -297,18 +324,8 @@ export function CoverFlow({
                       );
             }
 
-            if (
-                anim.flipped !== -1 &&
-                ((anim.flip === 0 && anim.flipTarget === 0) ||
-                    Math.abs(anim.flipped - anim.position) > 3)
-            ) {
-                const prevNode = itemNodesRef.current.get(anim.flipped);
-                if (prevNode) {
-                    prevNode.style.opacity = '';
-                }
+            if (anim.flipped !== -1 && anim.flip === 0 && anim.flipTarget === 0) {
                 anim.flipped = -1;
-                anim.flip = 0;
-                anim.flipTarget = 0;
                 setFlippedIndex(null);
             }
 
@@ -347,13 +364,7 @@ export function CoverFlow({
         (index: number) => {
             const anim = animRef.current;
             if (anim.flipped !== index) {
-                if (anim.flipped !== -1) {
-                    const prevNode = itemNodesRef.current.get(anim.flipped);
-                    if (prevNode) {
-                        prevNode.style.opacity = '';
-                    }
-                    anim.flip = 0;
-                }
+                anim.flip = 0;
                 anim.flipped = index;
                 setFlippedIndex(index);
             }
@@ -488,10 +499,11 @@ export function CoverFlow({
         return () => observer.disconnect();
     }, [isFullscreen, albums.length, renderDom]);
 
-    // Re-apply DOM transforms whenever mounted items or metrics update
-    useEffect(() => {
+    // Re-apply DOM transforms whenever mounted items or metrics update. Must run before paint:
+    // newly mounted covers and the card would otherwise flash untransformed in the center.
+    useLayoutEffect(() => {
         renderDom();
-    }, [windowRange, metrics, flippedIndex, renderDom]);
+    }, [albums, windowRange, metrics, flippedIndex, renderDom]);
 
     // Native wheel listener (non-passive so preventDefault works cleanly)
     useEffect(() => {
@@ -642,10 +654,10 @@ export function CoverFlow({
         const clickedIndex = coverEl ? Number(coverEl.dataset.coverIndex) : -1;
         const currentCenter = Math.round(animRef.current.target);
 
-        if (clickedIndex >= 0 && clickedIndex !== currentCenter) {
-            scrollTo(clickedIndex);
-        } else if (animRef.current.flipped !== -1 && animRef.current.flipTarget === 1) {
+        if (animRef.current.flipped !== -1 && animRef.current.flipTarget === 1) {
             closeCard();
+        } else if (clickedIndex >= 0 && clickedIndex !== currentCenter) {
+            scrollTo(clickedIndex);
         } else if (clickedIndex >= 0) {
             openCard(clickedIndex);
         }

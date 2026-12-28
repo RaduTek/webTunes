@@ -4,6 +4,7 @@ import {
     COVERFLOW_DEPTH,
     COVERFLOW_SIDE_GAP,
     COVERFLOW_SPACING,
+    computeCoverFlip,
     computeCoverPlacement,
     computeCoverZIndex,
     computeThumbOffset,
@@ -68,5 +69,15 @@ describe('coverFlowMath', () => {
         expect(stepped).toBeGreaterThan(0);
         expect(stepped).toBeLessThan(4);
         expect(stepEase(3.999, 4, 16, false)).toBe(4);
+    });
+
+    it('shows the face of a flipping cover that points at the viewer', () => {
+        expect(computeCoverFlip(0, 0)).toEqual({ ease: 0, angle: 0, showBack: false });
+        expect(computeCoverFlip(0, 1)).toEqual({ ease: 1, angle: 180, showBack: true });
+        expect(computeCoverFlip(0, 0.45).showBack).toBe(false);
+        expect(computeCoverFlip(0, 0.55).showBack).toBe(true);
+        // Slid aside, the cover's own rotation moves the edge-on point
+        expect(computeCoverFlip(COVERFLOW_ANGLE, 0.45).showBack).toBe(true);
+        expect(computeCoverFlip(-COVERFLOW_ANGLE, 0.55).showBack).toBe(false);
     });
 });

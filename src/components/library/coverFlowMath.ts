@@ -51,6 +51,20 @@ export function computeCoverPlacement(
     return { x, translateZ, rotateY, brightness, transform };
 }
 
+/**
+ * Eased state of a cover turning around by `progress` (0 = front, 1 = back). Which face is seen
+ * depends on the cover's own rotation too, since it can slide aside while still turning.
+ */
+export function computeCoverFlip(
+    coverRotateY: number,
+    progress: number,
+): { ease: number; angle: number; showBack: boolean } {
+    const ease = progress * progress * (3 - 2 * progress);
+    const angle = ease * 180;
+    const showBack = Math.cos(((coverRotateY + angle) * Math.PI) / 180) < 0;
+    return { ease, angle, showBack };
+}
+
 export function computeCoverZIndex(index: number, centerIndex: number, totalCount: number): number {
     const last = Math.max(0, totalCount - 1);
     return index <= centerIndex ? last + 2 + index : last - index + 1;

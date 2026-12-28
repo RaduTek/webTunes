@@ -113,7 +113,7 @@
     line-height: 1.25;
     text-align: left;
     box-shadow: 0 8px 28px rgb(0 0 0 / 0.75);
-    will-change: transform, opacity;
+    will-change: transform;
 }
 
 .cardBar {
