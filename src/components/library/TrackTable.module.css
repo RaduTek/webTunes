@@ -133,6 +133,10 @@
     border-right: none;
 }
 
+.selectedRow .td {
+    border-right-color: var(--wt-selection-bg);
+}
+
 .alignRight {
     text-align: right;
     justify-content: flex-end;
