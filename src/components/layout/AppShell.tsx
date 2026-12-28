@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     return (
         <div className={styles.shell}>
-            <TopBar />
+            <TopBar sidebarWidth={sidebarWidth} />
             <div className={styles.body}>
                 <Sidebar width={sidebarWidth} showArtwork={showArtwork} />
                 <div
