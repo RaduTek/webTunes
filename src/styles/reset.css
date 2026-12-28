@@ -14,6 +14,12 @@ body,
     overflow: hidden;
 }
 
+html,
+body {
+    /* Stops horizontal touchpad swipes from navigating back/forward */
+    overscroll-behavior-x: none;
+}
+
 body {
     font-family: var(--wt-font-ui);
     font-size: var(--wt-font-size-base);
