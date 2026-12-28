@@ -2,9 +2,11 @@ import type { MediaSourceProvider, SourceConnectionConfig } from '@/types/source
 import { DEMO_SOURCE_ID } from './demo/demoCatalog';
 import { DemoProvider } from './demo/DemoProvider';
 import { JellyfinProvider } from './jellyfin/JellyfinProvider';
+import { LocalProvider } from './local/LocalProvider';
 
 const STORAGE_SOURCES_KEY = 'webtunes.sources.v1';
 const STORAGE_ACTIVE_SOURCE_KEY = 'webtunes.activeSourceId.v1';
+const STORAGE_HIDE_DEMO_KEY = 'webtunes.hideDemo.v1';
 
 export const DEFAULT_DEMO_CONFIG: SourceConnectionConfig = {
     id: DEMO_SOURCE_ID,
@@ -16,6 +18,8 @@ export function createProviderFromConfig(config: SourceConnectionConfig): MediaS
     switch (config.type) {
         case 'jellyfin':
             return new JellyfinProvider(config);
+        case 'local':
+            return new LocalProvider(config);
         case 'demo':
         default:
             return new DemoProvider();
@@ -62,6 +66,22 @@ export function loadActiveSourceId(sources: SourceConnectionConfig[]): string {
 export function saveActiveSourceId(sourceId: string): void {
     try {
         localStorage.setItem(STORAGE_ACTIVE_SOURCE_KEY, sourceId);
+    } catch {
+        // Ignore storage errors.
+    }
+}
+
+export function loadHideDemo(): boolean {
+    try {
+        return localStorage.getItem(STORAGE_HIDE_DEMO_KEY) === 'true';
+    } catch {
+        return false;
+    }
+}
+
+export function saveHideDemo(hidden: boolean): void {
+    try {
+        localStorage.setItem(STORAGE_HIDE_DEMO_KEY, String(hidden));
     } catch {
         // Ignore storage errors.
     }

@@ -6,6 +6,7 @@ import type {
     MediaSourceProvider,
     PlaybackReportEvent,
     SourceConnectionConfig,
+    StreamSource,
 } from '@/types/source';
 import { JellyfinClient } from './JellyfinClient';
 import {
@@ -134,8 +135,8 @@ export class JellyfinProvider implements MediaSourceProvider {
         );
     }
 
-    getStreamUrl(track: Track): string {
-        return this.client.buildStreamUrl(track.id);
+    async resolveStreamUrl(track: Track): Promise<StreamSource> {
+        return { url: this.client.buildStreamUrl(track.id) };
     }
 
     async fetchStreamBlobUrl(track: Track, signal?: AbortSignal): Promise<string> {

@@ -1,6 +1,6 @@
 import type { Album, Artist, Genre, Playlist, Track } from './media';
 
-export type MediaSourceType = 'jellyfin' | 'demo';
+export type MediaSourceType = 'jellyfin' | 'demo' | 'local';
 
 export interface SourceConnectionConfig {
     id: string;
@@ -11,6 +11,10 @@ export interface SourceConnectionConfig {
     username?: string;
     accessToken?: string;
     deviceId?: string;
+    /** Local folders only: what the last scan found, and when. */
+    trackCount?: number;
+    skippedCount?: number;
+    scannedAt?: number;
 }
 
 export interface JellyfinCredentials {
@@ -44,6 +48,12 @@ export interface ArtistDetailResult {
     tracks: Track[];
 }
 
+export interface StreamSource {
+    url: string;
+    /** Frees the URL once it is no longer playing. */
+    release?: () => void;
+}
+
 export type PlaybackReportEvent = 'start' | 'progress' | 'stop';
 
 export interface MediaSourceProvider {
@@ -60,7 +70,7 @@ export interface MediaSourceProvider {
     getGenres(): Promise<Genre[]>;
     getPlaylists(): Promise<Playlist[]>;
     getPlaylistTracks(playlistId: string): Promise<Track[]>;
-    getStreamUrl(track: Track): string;
+    resolveStreamUrl(track: Track, signal?: AbortSignal): Promise<StreamSource>;
     fetchStreamBlobUrl?(track: Track, signal?: AbortSignal): Promise<string>;
     reportPlaybackState?(
         track: Track,

@@ -277,7 +277,12 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
         case 'REMOVE_FROM_QUEUE':
             return removeFromQueue(state, action.index);
         case 'SET_PLAYING':
-            return { ...state, isPlaying: action.isPlaying };
+            // Asking to play again is a retry, so the last failure no longer applies
+            return {
+                ...state,
+                isPlaying: action.isPlaying,
+                error: action.isPlaying ? null : state.error,
+            };
         case 'SET_LOADING':
             return { ...state, isLoading: action.isLoading };
         case 'SET_TIME':

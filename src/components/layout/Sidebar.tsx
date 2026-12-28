@@ -112,7 +112,12 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                                         type="button"
                                         className={`${styles.navItem} ${styles.sourceBtn}`}
                                         onClick={() => handleSourceClick(source.id)}
-                                        title={source.serverUrl || 'Built-in offline demo catalog'}
+                                        title={
+                                            source.serverUrl ||
+                                            (source.type === 'local'
+                                                ? 'Folder on this computer'
+                                                : 'Built-in offline demo catalog')
+                                        }
                                     >
                                         <ServerSourceIcon className={styles.icon} />
                                         <span className={styles.label}>{source.name}</span>

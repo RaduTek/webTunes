@@ -1,12 +1,44 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/controls/Button';
+import { Checkbox } from '@/components/controls/Checkbox';
+import { ProgressBar } from '@/components/controls/ProgressBar';
 import { ServerSourceIcon } from '@/components/icons/SidebarIcons';
 import { DEMO_SOURCE_ID } from '@/sources/demo/demoCatalog';
 import { useSource } from '@/state/SourceContext';
+import type { SourceConnectionConfig } from '@/types/source';
+import { SourceNameInput } from './SourceNameInput';
 import styles from './SourcesPage.module.css';
 
+function describeSource(source: SourceConnectionConfig): string {
+    switch (source.type) {
+        case 'demo':
+            return 'Built-in offline sample music catalog';
+        case 'local': {
+            const count = source.skippedCount;
+            const skipped = count ? ` • ${count} ${count === 1 ? 'file' : 'files'} skipped` : '';
+            return `Local folder • ${source.trackCount ?? 0} songs${skipped}`;
+        }
+        default:
+            return `${source.serverUrl} • ${source.username}`;
+    }
+}
+
 export function SourcesPage() {
-    const { sources, activeSourceId, selectSource, connectJellyfin, removeSource } = useSource();
+    const {
+        sources,
+        activeSourceId,
+        selectSource,
+        connectJellyfin,
+        renameSource,
+        removeSource,
+        demoHidden,
+        canHideDemo,
+        setHideDemo,
+        scan,
+        addLocalFolder,
+        rescanSource,
+    } = useSource();
     const navigate = useNavigate();
 
     const [serverUrl, setServerUrl] = useState('');
@@ -16,6 +48,25 @@ export function SourcesPage() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+    const [folderError, setFolderError] = useState<string | null>(null);
+    const canAddFolders = 'showDirectoryPicker' in window;
+
+    const runFolderAction = async (action: () => Promise<void>) => {
+        setFolderError(null);
+        try {
+            await action();
+        } catch (err: unknown) {
+            setFolderError(err instanceof Error ? err.message : 'Unable to read the folder.');
+        }
+    };
+
+    const handleAddFolder = () =>
+        runFolderAction(async () => {
+            if (await addLocalFolder()) {
+                navigate('/music/songs');
+            }
+        });
 
     const handleSubmit = async (event: FormEvent) => {
         event.preventDefault();
@@ -56,8 +107,8 @@ export function SourcesPage() {
                 <header className={styles.header}>
                     <h1 className={styles.title}>Media Sources</h1>
                     <p className={styles.subtitle}>
-                        Connect a Jellyfin server or switch between available libraries. Additional
-                        sources and browser-based iPod sync will plug into this modular layer.
+                        Add music from this computer, connect a Jellyfin server or switch between
+                        libraries. Browser-based iPod sync will plug into this modular layer.
                     </p>
                 </header>
 
@@ -72,7 +123,12 @@ export function SourcesPage() {
                                         <ServerSourceIcon className={styles.sourceIcon} />
                                         <div>
                                             <div className={styles.sourceName}>
-                                                {source.name}
+                                                <SourceNameInput
+                                                    name={source.name}
+                                                    onRename={(name) =>
+                                                        renameSource(source.id, name)
+                                                    }
+                                                />
                                                 {isActive && (
                                                     <span className={styles.activeBadge}>
                                                         Active
@@ -80,40 +136,96 @@ export function SourcesPage() {
                                                 )}
                                             </div>
                                             <div className={styles.sourceMeta}>
-                                                {source.type === 'demo'
-                                                    ? 'Built-in offline sample music catalog'
-                                                    : `${source.serverUrl} • ${source.username}`}
+                                                {describeSource(source)}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className={styles.sourceActions}>
                                         {!isActive && (
-                                            <button
-                                                type="button"
-                                                className={styles.metalBtn}
+                                            <Button
                                                 onClick={() => {
                                                     selectSource(source.id);
                                                     navigate('/music/songs');
                                                 }}
                                             >
                                                 Use Source
-                                            </button>
+                                            </Button>
+                                        )}
+                                        {source.type === 'local' && canAddFolders && (
+                                            <Button
+                                                disabled={scan !== null}
+                                                onClick={() =>
+                                                    runFolderAction(() => rescanSource(source.id))
+                                                }
+                                            >
+                                                Rescan
+                                            </Button>
                                         )}
                                         {source.id !== DEMO_SOURCE_ID && (
-                                            <button
-                                                type="button"
-                                                className={`${styles.metalBtn} ${styles.dangerBtn}`}
+                                            <Button
+                                                color="red"
                                                 onClick={() => removeSource(source.id)}
                                             >
                                                 Disconnect
-                                            </button>
+                                            </Button>
                                         )}
                                     </div>
                                 </li>
                             );
                         })}
                     </ul>
+                    <div className={styles.listOptions}>
+                        <Checkbox
+                            checked={demoHidden}
+                            disabled={!canHideDemo}
+                            onChange={(event) => setHideDemo(event.target.checked)}
+                        >
+                            Hide demo library
+                        </Checkbox>
+                        {!canHideDemo && (
+                            <span className={styles.sourceMeta}>Add another source first.</span>
+                        )}
+                    </div>
+                </section>
+
+                <section className={styles.card}>
+                    <h2 className={styles.cardTitle}>Add Local Folder</h2>
+                    <div className={styles.form}>
+                        <p className={styles.sourceMeta}>
+                            {canAddFolders
+                                ? 'Play the music in a folder on this computer. Files stay where they are.'
+                                : 'This browser can’t open local folders. Use a Chromium-based browser, over HTTPS or on localhost.'}
+                        </p>
+                        {scan && (
+                            <div role="status" className={`${styles.sourceMeta} ${styles.scan}`}>
+                                {scan.total
+                                    ? `Scanning "${scan.name}": ${scan.done} of ${scan.total} files`
+                                    : `Looking through "${scan.name}"...`}
+                                <ProgressBar
+                                    value={scan.done}
+                                    max={scan.total}
+                                    label={`Scanning ${scan.name}`}
+                                />
+                            </div>
+                        )}
+                        {folderError && (
+                            <div className={styles.errorBox} role="alert">
+                                {folderError}
+                            </div>
+                        )}
+                        {canAddFolders && (
+                            <div className={styles.formFooter}>
+                                <Button
+                                    color="blue"
+                                    disabled={scan !== null}
+                                    onClick={handleAddFolder}
+                                >
+                                    Choose Folder...
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </section>
 
                 <section className={styles.card}>
@@ -191,13 +303,9 @@ export function SourcesPage() {
                         )}
 
                         <div className={styles.formFooter}>
-                            <button
-                                type="submit"
-                                className={styles.primaryBtn}
-                                disabled={submitting}
-                            >
+                            <Button color="blue" type="submit" disabled={submitting}>
                                 {submitting ? 'Connecting...' : 'Sign In & Connect'}
-                            </button>
+                            </Button>
                         </div>
                     </form>
                 </section>

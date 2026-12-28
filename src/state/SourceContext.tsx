@@ -4,6 +4,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactNode,
 } from 'react';
@@ -17,18 +18,53 @@ import {
     createProviderFromConfig,
     generateDeviceId,
     loadActiveSourceId,
+    loadHideDemo,
     loadStoredSources,
     saveActiveSourceId,
+    saveHideDemo,
     saveStoredSources,
 } from '@/sources/SourceRegistry';
 import { DEMO_SOURCE_ID } from '@/sources/demo/demoCatalog';
+import { ensureReadAccess } from '@/sources/local/LocalProvider';
+import { scanFolder } from '@/sources/local/localScanner';
+import { deleteLibrary, loadLibrary, saveLibrary } from '@/sources/local/localStore';
 import { JellyfinClient, normalizeServerUrl } from '@/sources/jellyfin/JellyfinClient';
 
+export interface ScanProgress {
+    name: string;
+    done: number;
+    total: number;
+}
+
+/** Scans a folder into the browser's storage, giving what the source's settings record. */
+async function scanIntoStore(
+    sourceId: string,
+    handle: FileSystemDirectoryHandle,
+    onProgress: (done: number, total: number) => void,
+) {
+    const { tracks, covers, playlists, skipped } = await scanFolder(handle, {
+        sourceId,
+        onProgress,
+    });
+    if (tracks.length === 0) {
+        throw new Error(`No playable music found in "${handle.name}".`);
+    }
+    await saveLibrary({ sourceId, handle, tracks, covers, playlists });
+    return { trackCount: tracks.length, skippedCount: skipped, scannedAt: Date.now() };
+}
+
 interface SourceContextValue {
+    /** The sources on show, which leaves out a hidden demo library. */
     sources: SourceConnectionConfig[];
+    demoHidden: boolean;
+    /** False while the demo is the only source. */
+    canHideDemo: boolean;
+    setHideDemo: (hidden: boolean) => void;
     activeSourceId: string;
     activeSourceConfig: SourceConnectionConfig;
     provider: MediaSourceProvider;
+    /** The provider of any connected source, or null if it has been disconnected. */
+    getProvider: (sourceId: string) => MediaSourceProvider | null;
     playlists: Playlist[];
     searchQuery: string;
     setSearchQuery: (query: string) => void;
@@ -36,6 +72,13 @@ interface SourceContextValue {
     setStatusSummary: (summary: LibrarySummary) => void;
     selectSource: (sourceId: string) => void;
     connectJellyfin: (credentials: JellyfinCredentials) => Promise<SourceConnectionConfig>;
+    /** The folder scan under way, if any. */
+    scan: ScanProgress | null;
+    /** Null if the folder picker was dismissed. Must be called from a click. */
+    addLocalFolder: () => Promise<SourceConnectionConfig | null>;
+    /** Must be called from a click. */
+    rescanSource: (sourceId: string) => Promise<void>;
+    renameSource: (sourceId: string, name: string) => void;
     removeSource: (sourceId: string) => void;
     refreshPlaylists: () => Promise<void>;
 }
@@ -49,21 +92,49 @@ const EMPTY_SUMMARY: LibrarySummary = {
 };
 
 export function SourceProvider({ children }: { children: ReactNode }) {
-    const [sources, setSources] = useState<SourceConnectionConfig[]>(() => loadStoredSources());
-    const [activeSourceId, setActiveSourceId] = useState<string>(() =>
+    const [allSources, setSources] = useState<SourceConnectionConfig[]>(() => loadStoredSources());
+    const [chosenSourceId, setActiveSourceId] = useState<string>(() =>
         loadActiveSourceId(loadStoredSources()),
     );
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusSummary, setStatusSummary] = useState<LibrarySummary>(EMPTY_SUMMARY);
 
-    const activeSourceConfig = useMemo(() => {
-        return sources.find((s) => s.id === activeSourceId) ?? sources[0];
-    }, [sources, activeSourceId]);
+    const [hideDemo, setHideDemoState] = useState(loadHideDemo);
+    // The demo comes back when it is all there is, so that there is always a library
+    const canHideDemo = allSources.some((s) => s.id !== DEMO_SOURCE_ID);
+    const demoHidden = hideDemo && canHideDemo;
+    const sources = useMemo(
+        () => (demoHidden ? allSources.filter((s) => s.id !== DEMO_SOURCE_ID) : allSources),
+        [allSources, demoHidden],
+    );
 
-    const provider = useMemo(
-        () => createProviderFromConfig(activeSourceConfig),
-        [activeSourceConfig],
+    const activeSourceConfig = useMemo(() => {
+        return sources.find((s) => s.id === chosenSourceId) ?? sources[0];
+    }, [sources, chosenSourceId]);
+    const activeSourceId = activeSourceConfig.id;
+
+    // Providers are kept, as some are costly to fill. A rename leaves them as they are.
+    const providersRef = useRef(
+        new Map<string, { version: string; provider: MediaSourceProvider }>(),
+    );
+    const providerFor = useCallback((config: SourceConnectionConfig) => {
+        const version = JSON.stringify({ ...config, name: '' });
+        let cached = providersRef.current.get(config.id);
+        if (cached?.version !== version) {
+            cached = { version, provider: createProviderFromConfig(config) };
+            providersRef.current.set(config.id, cached);
+        }
+        return cached.provider;
+    }, []);
+    const provider = providerFor(activeSourceConfig);
+    const getProvider = useCallback(
+        (sourceId: string) => {
+            // Songs queued from the demo still play after it is hidden
+            const config = allSources.find((s) => s.id === sourceId);
+            return config ? providerFor(config) : null;
+        },
+        [allSources, providerFor],
     );
 
     const refreshPlaylists = useCallback(async () => {
@@ -84,6 +155,21 @@ export function SourceProvider({ children }: { children: ReactNode }) {
         saveActiveSourceId(sourceId);
         setSearchQuery('');
     }, []);
+
+    const setHideDemo = useCallback(
+        (hidden: boolean) => {
+            setHideDemoState(hidden);
+            saveHideDemo(hidden);
+            // Leaving the demo for another library, as a search of it wouldn't apply there
+            if (hidden && activeSourceId === DEMO_SOURCE_ID) {
+                const next = allSources.find((s) => s.id !== DEMO_SOURCE_ID);
+                if (next) {
+                    selectSource(next.id);
+                }
+            }
+        },
+        [activeSourceId, allSources, selectSource],
+    );
 
     const connectJellyfin = useCallback(async (credentials: JellyfinCredentials) => {
         const normalizedUrl = normalizeServerUrl(credentials.serverUrl);
@@ -128,10 +214,81 @@ export function SourceProvider({ children }: { children: ReactNode }) {
         return newConfig;
     }, []);
 
+    const [scan, setScan] = useState<ScanProgress | null>(null);
+
+    const addLocalFolder = useCallback(async () => {
+        let handle: FileSystemDirectoryHandle;
+        try {
+            handle = await window.showDirectoryPicker!({ id: 'webtunes-music', mode: 'read' });
+        } catch (err: unknown) {
+            if (err instanceof DOMException && err.name === 'AbortError') {
+                return null;
+            }
+            throw err;
+        }
+
+        const id = `local-${Date.now()}`;
+        const name = handle.name || 'Local Music';
+        setScan({ name, done: 0, total: 0 });
+        try {
+            const summary = await scanIntoStore(id, handle, (done, total) =>
+                setScan({ name, done, total }),
+            );
+            const newConfig: SourceConnectionConfig = { id, type: 'local', name, ...summary };
+            setSources((prev) => {
+                const updated = [...prev, newConfig];
+                saveStoredSources(updated);
+                return updated;
+            });
+            setActiveSourceId(id);
+            saveActiveSourceId(id);
+            setSearchQuery('');
+            return newConfig;
+        } finally {
+            setScan(null);
+        }
+    }, []);
+
+    const rescanSource = useCallback(async (sourceId: string) => {
+        const library = await loadLibrary(sourceId);
+        if (!library) {
+            throw new Error('This folder is no longer stored in the browser. Add it again.');
+        }
+        await ensureReadAccess(library.handle);
+        const name = library.handle.name;
+        setScan({ name, done: 0, total: 0 });
+        try {
+            const summary = await scanIntoStore(sourceId, library.handle, (done, total) =>
+                setScan({ name, done, total }),
+            );
+            // New settings make a new provider, which reads the new index
+            setSources((prev) => {
+                const updated = prev.map((item) =>
+                    item.id === sourceId ? { ...item, ...summary } : item,
+                );
+                saveStoredSources(updated);
+                return updated;
+            });
+        } finally {
+            setScan(null);
+        }
+    }, []);
+
+    const renameSource = useCallback((sourceId: string, name: string) => {
+        setSources((prev) => {
+            const updated = prev.map((item) => (item.id === sourceId ? { ...item, name } : item));
+            saveStoredSources(updated);
+            return updated;
+        });
+    }, []);
+
     const removeSource = useCallback(
         (sourceId: string) => {
             if (sourceId === DEMO_SOURCE_ID) {
                 return;
+            }
+            if (sourceId.startsWith('local-')) {
+                void deleteLibrary(sourceId).catch(() => undefined);
             }
             setSources((prev) => {
                 const updated = prev.filter((item) => item.id !== sourceId);
@@ -150,9 +307,13 @@ export function SourceProvider({ children }: { children: ReactNode }) {
     const value = useMemo<SourceContextValue>(
         () => ({
             sources,
+            demoHidden,
+            canHideDemo,
+            setHideDemo,
             activeSourceId,
             activeSourceConfig,
             provider,
+            getProvider,
             playlists,
             searchQuery,
             setSearchQuery,
@@ -160,19 +321,31 @@ export function SourceProvider({ children }: { children: ReactNode }) {
             setStatusSummary,
             selectSource,
             connectJellyfin,
+            scan,
+            addLocalFolder,
+            rescanSource,
+            renameSource,
             removeSource,
             refreshPlaylists,
         }),
         [
             sources,
+            demoHidden,
+            canHideDemo,
+            setHideDemo,
             activeSourceId,
             activeSourceConfig,
             provider,
+            getProvider,
             playlists,
             searchQuery,
             statusSummary,
             selectSource,
             connectJellyfin,
+            scan,
+            addLocalFolder,
+            rescanSource,
+            renameSource,
             removeSource,
             refreshPlaylists,
         ],

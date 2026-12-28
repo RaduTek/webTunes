@@ -43,7 +43,7 @@ interface PlayerContextValue {
 const PlayerContext = createContext<PlayerContextValue | null>(null);
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
-    const { provider } = useSource();
+    const { getProvider } = useSource();
     const [state, dispatch] = useReducer(playerReducer, INITIAL_PLAYER_STATE, (initial) => ({
         ...initial,
         ...loadPlayerSettings(),
@@ -51,7 +51,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const loadedTrackKeyRef = useRef<string | null>(null);
     const loadedPlayIdRef = useRef(0);
-    const blobUrlRef = useRef<string | null>(null);
+    const releaseRef = useRef<(() => void) | null>(null);
+    const isPlayingRef = useRef(false);
+    const resolvingRef = useRef(false);
+    const loadFailedRef = useRef(false);
     const fetchAbortRef = useRef<AbortController | null>(null);
     const usedAuthFallbackRef = useRef(false);
     const currentTrackRef = useRef<Track | null>(null);
@@ -62,11 +65,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             : null;
     currentTrackRef.current = currentTrack;
 
-    const revokeActiveBlobUrl = useCallback(() => {
-        if (blobUrlRef.current) {
-            URL.revokeObjectURL(blobUrlRef.current);
-            blobUrlRef.current = null;
-        }
+    isPlayingRef.current = state.isPlaying;
+
+    const releaseStream = useCallback(() => {
+        releaseRef.current?.();
+        releaseRef.current = null;
     }, []);
 
     if (!audioRef.current && typeof Audio !== 'undefined') {
@@ -84,11 +87,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (!currentTrack) {
             fetchAbortRef.current?.abort();
             fetchAbortRef.current = null;
-            revokeActiveBlobUrl();
+            releaseStream();
             audio.pause();
             audio.removeAttribute('src');
             loadedTrackKeyRef.current = null;
             usedAuthFallbackRef.current = false;
+            resolvingRef.current = false;
             return;
         }
 
@@ -96,26 +100,60 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const isNewPlay = loadedPlayIdRef.current !== state.playId;
         loadedPlayIdRef.current = state.playId;
         // A new play of the loaded track only rewinds it, unless it had failed to load
-        if (loadedTrackKeyRef.current !== trackKey || (isNewPlay && audio.error)) {
+        const retry = loadFailedRef.current ? isNewPlay || state.isPlaying : false;
+        if (loadedTrackKeyRef.current !== trackKey || retry || (isNewPlay && audio.error)) {
             fetchAbortRef.current?.abort();
-            fetchAbortRef.current = null;
-            revokeActiveBlobUrl();
+            const controller = new AbortController();
+            fetchAbortRef.current = controller;
+            audio.pause();
+            audio.removeAttribute('src');
+            audio.load();
+            releaseStream();
             loadedTrackKeyRef.current = trackKey;
             usedAuthFallbackRef.current = false;
-            const streamUrl = provider.getStreamUrl(currentTrack);
-            audio.src = streamUrl;
-            audio.currentTime = 0;
+            loadFailedRef.current = false;
+            resolvingRef.current = true;
+            dispatch({ type: 'SET_LOADING', isLoading: true });
 
-            if (state.isPlaying) {
-                void audio.play().catch(() => {
-                    // Errors from <audio> loading are handled by the 'error' listener (including auth fallback).
-                });
-            }
-
-            if (provider.reportPlaybackState) {
-                void provider.reportPlaybackState(currentTrack, 'start', 0, !state.isPlaying);
-            }
-        } else if (isNewPlay) {
+            const provider = getProvider(currentTrack.sourceId);
+            const resolved = provider
+                ? provider.resolveStreamUrl(currentTrack, controller.signal)
+                : Promise.reject(new Error("This song's source has been disconnected."));
+            void resolved.then(
+                ({ url, release }) => {
+                    if (controller.signal.aborted) {
+                        release?.();
+                        return;
+                    }
+                    resolvingRef.current = false;
+                    releaseRef.current = release ?? null;
+                    audio.src = url;
+                    audio.currentTime = 0;
+                    if (isPlayingRef.current) {
+                        void audio.play().catch(() => {
+                            // Errors from <audio> loading are handled by the 'error' listener (including auth fallback).
+                        });
+                    }
+                    if (provider?.reportPlaybackState) {
+                        void provider.reportPlaybackState(
+                            currentTrack,
+                            'start',
+                            0,
+                            !isPlayingRef.current,
+                        );
+                    }
+                },
+                (err: unknown) => {
+                    if (controller.signal.aborted) {
+                        return;
+                    }
+                    resolvingRef.current = false;
+                    loadFailedRef.current = true;
+                    const message = err instanceof Error ? err.message : 'Could not load the song.';
+                    dispatch({ type: 'SET_ERROR', error: message });
+                },
+            );
+        } else if (isNewPlay && !resolvingRef.current) {
             audio.currentTime = 0;
             // No load events will follow for a source that is already loaded
             dispatch({ type: 'SET_LOADING', isLoading: false });
@@ -123,19 +161,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                 void audio.play().catch(() => undefined);
             }
         }
-    }, [currentTrack, provider, revokeActiveBlobUrl, state.isPlaying, state.playId]);
+    }, [currentTrack, getProvider, releaseStream, state.isPlaying, state.playId]);
 
     useEffect(() => {
         return () => {
             fetchAbortRef.current?.abort();
-            revokeActiveBlobUrl();
+            releaseStream();
         };
-    }, [revokeActiveBlobUrl]);
+    }, [releaseStream]);
 
     // Sync play/pause state to <audio> element
     useEffect(() => {
         const audio = audioRef.current;
-        if (!audio || !currentTrack || state.isLoading) {
+        // Without a source there is nothing to play yet, or it failed to load
+        if (!audio || !currentTrack || state.isLoading || !audio.getAttribute('src')) {
             return;
         }
         if (state.isPlaying && audio.paused) {
@@ -204,7 +243,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
         const handleError = () => {
             const activeTrack = currentTrackRef.current;
-            if (activeTrack && !usedAuthFallbackRef.current && provider.fetchStreamBlobUrl) {
+            const provider = activeTrack && getProvider(activeTrack.sourceId);
+            if (activeTrack && !usedAuthFallbackRef.current && provider?.fetchStreamBlobUrl) {
                 usedAuthFallbackRef.current = true;
                 dispatch({ type: 'SET_LOADING', isLoading: true });
                 const controller = new AbortController();
@@ -217,8 +257,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                             URL.revokeObjectURL(blobUrl);
                             return;
                         }
-                        revokeActiveBlobUrl();
-                        blobUrlRef.current = blobUrl;
+                        releaseStream();
+                        releaseRef.current = () => URL.revokeObjectURL(blobUrl);
                         audio.src = blobUrl;
                         audio.currentTime = 0;
                         return audio.play();
@@ -255,7 +295,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             audio.removeEventListener('ended', handleEnded);
             audio.removeEventListener('error', handleError);
         };
-    }, [provider, revokeActiveBlobUrl, state.repeat]);
+    }, [getProvider, releaseStream, state.repeat]);
 
     // MediaSession metadata & hardware key integration
     useEffect(() => {
