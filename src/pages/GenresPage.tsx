@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
+import { ListPane } from '@/components/library/ListPane';
 import { TrackTable } from '@/components/library/TrackTable';
 import { useSource } from '@/state/SourceContext';
 import { useViewMode } from '@/state/ViewModeContext';
@@ -91,33 +92,19 @@ export function GenresPage() {
 
     return (
         <div className={styles.splitView}>
-            <div className={styles.genrePane}>
-                <div className={styles.paneHeader}>Genres ({genres.length})</div>
-                {loadingGenres ? (
-                    <div className={styles.hint}>Loading genres...</div>
-                ) : genres.length === 0 ? (
-                    <div className={styles.hint}>No genres found.</div>
-                ) : (
-                    <ul className={styles.genreList}>
-                        {genres.map((genre) => {
-                            const isSelected = activeGenre === genre.name;
-                            return (
-                                <li key={genre.name}>
-                                    <Link
-                                        to={`/music/genres/${encodeURIComponent(genre.name)}`}
-                                        className={`${styles.genreItem} ${isSelected ? styles.genreSelected : ''}`}
-                                    >
-                                        <span className={styles.genreName}>{genre.name}</span>
-                                        <span className={styles.genreCount}>
-                                            {genre.trackCount}
-                                        </span>
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-            </div>
+            <ListPane
+                title="Genres"
+                items={genres.map((genre) => ({
+                    id: genre.name,
+                    label: genre.name,
+                    count: genre.trackCount,
+                    to: `/music/genres/${encodeURIComponent(genre.name)}`,
+                }))}
+                selectedId={activeGenre}
+                loading={loadingGenres}
+                loadingMessage="Loading genres..."
+                emptyMessage="No genres found."
+            />
 
             <div className={styles.tracksPane}>
                 {loadingTracks ? (

@@ -5,67 +5,6 @@
     overflow: hidden;
 }
 
-.artistListPane {
-    width: 210px;
-    flex-shrink: 0;
-    border-right: 1px solid var(--wt-subtle-divider);
-    background: #fafbfc;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.paneHeader {
-    height: var(--wt-table-header-height);
-    padding: 0 10px;
-    background: var(--wt-table-header-bg);
-    border-bottom: 1px solid var(--wt-table-header-border);
-    font-size: var(--wt-font-size-sm);
-    font-weight: 700;
-    color: #2b2b2b;
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.artistList {
-    flex: 1;
-    overflow-y: auto;
-}
-
-.artistItem {
-    height: 24px;
-    padding: 0 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: var(--wt-font-size-sm);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-}
-
-.artistItem:hover {
-    background: var(--wt-row-hover-bg);
-}
-
-.artistItemSelected,
-.artistItemSelected:hover {
-    background: var(--wt-selection-bg);
-    color: var(--wt-selection-text);
-    font-weight: 700;
-}
-
-.artistName {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.artistCount {
-    font-size: 10px;
-    opacity: 0.72;
-}
-
 .detailPane {
     flex: 1;
     min-width: 0;

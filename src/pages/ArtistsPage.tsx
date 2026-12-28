@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PlayIcon } from '@/components/icons/TransportIcons';
 import { CoverFlowSplitView } from '@/components/library/CoverFlowSplitView';
+import { ListPane } from '@/components/library/ListPane';
 import { TrackTable } from '@/components/library/TrackTable';
 import { usePlayer } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
@@ -34,12 +35,7 @@ export function ArtistsPage() {
                 if (cancelled) {
                     return;
                 }
-                setArtists(loaded);
-                if (!artistId && loaded.length > 0) {
-                    navigate(`/music/artists/${encodeURIComponent(loaded[0].id)}`, {
-                        replace: true,
-                    });
-                }
+                setArtists(loaded.filter((artist) => artist.trackCount > 0));
             })
             .catch(() => {
                 if (!cancelled) {
@@ -55,7 +51,13 @@ export function ArtistsPage() {
         return () => {
             cancelled = true;
         };
-    }, [provider, searchQuery, artistId, navigate]);
+    }, [provider, searchQuery]);
+
+    useEffect(() => {
+        if (!loadingList && !artistId && artists.length > 0) {
+            navigate(`/music/artists/${encodeURIComponent(artists[0].id)}`, { replace: true });
+        }
+    }, [loadingList, artists, artistId, navigate]);
 
     useEffect(() => {
         if (!artistId) {
@@ -100,33 +102,19 @@ export function ArtistsPage() {
 
     return (
         <div className={styles.splitView}>
-            <div className={styles.artistListPane}>
-                <div className={styles.paneHeader}>Artists ({artists.length})</div>
-                {loadingList ? (
-                    <div className={styles.hint}>Loading artists...</div>
-                ) : artists.length === 0 ? (
-                    <div className={styles.hint}>No artists found.</div>
-                ) : (
-                    <ul className={styles.artistList}>
-                        {artists.map((artist) => {
-                            const isSelected = decodedArtistId === artist.id;
-                            return (
-                                <li key={artist.id}>
-                                    <Link
-                                        to={`/music/artists/${encodeURIComponent(artist.id)}`}
-                                        className={`${styles.artistItem} ${isSelected ? styles.artistItemSelected : ''}`}
-                                    >
-                                        <span className={styles.artistName}>{artist.name}</span>
-                                        <span className={styles.artistCount}>
-                                            {artist.albumCount}
-                                        </span>
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-            </div>
+            <ListPane
+                title="Artists"
+                items={artists.map((artist) => ({
+                    id: artist.id,
+                    label: artist.name,
+                    count: artist.albumCount,
+                    to: `/music/artists/${encodeURIComponent(artist.id)}`,
+                }))}
+                selectedId={decodedArtistId}
+                loading={loadingList}
+                loadingMessage="Loading artists..."
+                emptyMessage="No artists found."
+            />
 
             <div className={styles.detailPane}>
                 {loadingDetail ? (
