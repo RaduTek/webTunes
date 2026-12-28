@@ -48,6 +48,10 @@
     font-weight: 700;
 }
 
+.item:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--wt-accent);
+}
+
 .label {
     white-space: nowrap;
     overflow: hidden;

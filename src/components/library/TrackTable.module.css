@@ -111,6 +111,16 @@
     color: var(--wt-selection-text);
 }
 
+.row:focus {
+    outline: none;
+}
+
+/* The selection marks the focused row; only an unselected one needs its own ring */
+.row:focus-visible:not(.selectedRow) {
+    outline: 2px solid var(--wt-accent);
+    outline-offset: -2px;
+}
+
 .td {
     padding: 0 7px;
     white-space: nowrap;

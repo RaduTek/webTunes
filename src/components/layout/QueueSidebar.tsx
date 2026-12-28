@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { PlayingSpeakerIcon } from '@/components/icons/ViewIcons';
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { usePlayer } from '@/state/PlayerContext';
 import { formatDuration } from '@/utils/format';
+import { focusItem, getPageSize, navigateList, revealItem } from '@/utils/listNavigation';
 import styles from './QueueSidebar.module.css';
 
 export function QueueSidebar({ width }: { width: number }) {
@@ -12,10 +13,26 @@ export function QueueSidebar({ width }: { width: number }) {
     const [menuIndex, setMenuIndex] = useState<number | null>(null);
     const { queue, currentIndex } = state;
     const currentRef = useRef<HTMLLIElement>(null);
+    const listRef = useRef<HTMLOListElement>(null);
 
     useEffect(() => {
-        currentRef.current?.scrollIntoView?.({ block: 'nearest' });
+        if (listRef.current && currentRef.current) {
+            revealItem(listRef.current, currentRef.current);
+        }
     }, [queue, currentIndex]);
+
+    const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+        const list = listRef.current;
+        if (!list) {
+            return;
+        }
+        const next = navigateList(event, index, queue.length, {
+            pageSize: getPageSize(list, event.currentTarget),
+        });
+        if (next !== null) {
+            focusItem(list, list.querySelectorAll('button')[next]);
+        }
+    };
 
     return (
         <aside className={styles.sidebar} style={{ width }} aria-label="Queue">
@@ -26,7 +43,7 @@ export function QueueSidebar({ width }: { width: number }) {
                     <p>Nothing queued</p>
                 </div>
             ) : (
-                <ol className={styles.list}>
+                <ol ref={listRef} className={styles.list}>
                     {queue.map((track, index) => {
                         const isCurrent = index === currentIndex;
                         return (
@@ -62,6 +79,8 @@ export function QueueSidebar({ width }: { width: number }) {
                                 <button
                                     type="button"
                                     className={styles.entry}
+                                    tabIndex={index === Math.max(0, currentIndex) ? 0 : -1}
+                                    onKeyDown={(event) => handleKeyDown(event, index)}
                                     onDoubleClick={() => playQueueIndex(index)}
                                     onClick={(event) => {
                                         // Enter on a focused entry clicks it without a pointer

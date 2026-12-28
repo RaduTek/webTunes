@@ -4,19 +4,17 @@ import {
     useMemo,
     useRef,
     useState,
+    type KeyboardEvent as ReactKeyboardEvent,
     type MouseEvent as ReactMouseEvent,
     type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Link } from 'react-router-dom';
-import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
-import { PlayingSpeakerIcon } from '@/components/icons/ViewIcons';
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { useTrackMenuItems } from '@/components/menu/useTrackMenuItems';
 import { usePlayer } from '@/state/PlayerContext';
 import type { Track } from '@/types/media';
 import type { SortDirection, SortField } from '@/types/source';
-import { formatDuration } from '@/utils/format';
+import { focusItem, getPageSize, navigateList, revealItem } from '@/utils/listNavigation';
 import {
     applyColumnResize,
     computeColumnCssWidths,
@@ -26,6 +24,7 @@ import {
     type DynamicColumnId,
     type TrackColumnId,
 } from './tableColumnSizing';
+import { TrackRow, type AlbumTrackGroup, type TrackRowHandlers } from './TrackRow';
 import styles from './TrackTable.module.css';
 
 interface TrackTableProps {
@@ -37,16 +36,6 @@ interface TrackTableProps {
     emptyMessage?: string;
     selectedAlbumId?: string | null;
     onSelectTrack?: (track: Track) => void;
-}
-
-interface AlbumTrackGroup {
-    key: string;
-    albumId: string;
-    album: string;
-    artist: string;
-    year: number | null;
-    artworkUrl: string | null;
-    tracks: Track[];
 }
 
 function compareTracks(a: Track, b: Track, field: SortField, direction: SortDirection): number {
@@ -166,7 +155,9 @@ export function TrackTable({
         }
         setSelectedTrackId(firstMatch.id);
         const row = rowRefs.current.get(firstMatch.id);
-        row?.scrollIntoView?.({ block: 'nearest' });
+        if (row && bodyWrapRef.current) {
+            revealItem(bodyWrapRef.current, row);
+        }
     }, [selectedAlbumId, sortedTracks]);
 
     const handleSort = (field: SortField) => {
@@ -304,40 +295,71 @@ export function TrackTable({
         );
     };
 
-    const renderTrackCells = (track: Track, isPlayingTrack: boolean) => (
-        <>
-            <td className={`${styles.td} ${styles.alignRight}`}>
-                {isPlayingTrack ? (
-                    <PlayingSpeakerIcon
-                        className={`${styles.playingIcon} ${state.isPlaying ? styles.playingActive : ''}`}
-                    />
-                ) : (showTrackNumber || showGroupedArtwork) && track.trackNumber > 0 ? (
-                    <span className={styles.mutedNum}>{track.trackNumber}</span>
-                ) : null}
-            </td>
-            <td className={styles.td} title={track.title}>
-                {track.title}
-            </td>
-            <td className={`${styles.td} ${styles.alignRight}`}>
-                {formatDuration(track.durationSeconds)}
-            </td>
-            {showArtistColumn && (
-                <td className={styles.td} title={track.artist}>
-                    {track.artist}
-                </td>
-            )}
-            {effectiveShowAlbumColumn && (
-                <td className={styles.td} title={track.album}>
-                    {track.album}
-                </td>
-            )}
-            <td className={styles.td} title={track.genre}>
-                {track.genre}
-            </td>
-            <td className={`${styles.td} ${styles.alignRight}`}>
-                {track.playCount > 0 ? track.playCount : ''}
-            </td>
-        </>
+    const selectTrack = (track: Track) => {
+        setSelectedTrackId(track.id);
+        onSelectTrack?.(track);
+    };
+
+    // The one row in the tab order: the selection, or the top of the list without one
+    const tabStopId = sortedTracks.some((track) => track.id === selectedTrackId)
+        ? selectedTrackId
+        : sortedTracks[0]?.id;
+
+    const handleRowKeyDown = (track: Track, event: ReactKeyboardEvent<HTMLTableRowElement>) => {
+        const scroller = bodyWrapRef.current;
+        // Keys pressed on the links inside a row are theirs
+        if (event.target !== event.currentTarget || !scroller) {
+            return;
+        }
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            selectTrack(track);
+            playTrack(track, sortedTracks);
+            return;
+        }
+        const next = navigateList(event, sortedTracks.indexOf(track), sortedTracks.length, {
+            pageSize: getPageSize(scroller, event.currentTarget),
+        });
+        if (next === null) {
+            return;
+        }
+        const nextTrack = sortedTracks[next];
+        const row = rowRefs.current.get(nextTrack.id);
+        selectTrack(nextTrack);
+        if (row) {
+            focusItem(scroller, row);
+        }
+    };
+
+    // Rows are memoized, so they reach the current handlers through a ref that never changes
+    const handlersRef = useRef<TrackRowHandlers>(null!);
+    handlersRef.current = {
+        select: selectTrack,
+        play: (track) => {
+            selectTrack(track);
+            playTrack(track, sortedTracks);
+        },
+        openMenu: handleContextMenu,
+        keyDown: handleRowKeyDown,
+        openAlbumMenu: (group, event) =>
+            openContextMenu(event, albumMenuItems(group.albumId, group.tracks)),
+        playAlbum: (group) => playTrack(group.tracks[0], group.tracks),
+    };
+
+    const renderRow = (track: Track, artworkGroup?: AlbumTrackGroup) => (
+        <TrackRow
+            key={track.id}
+            track={track}
+            artworkGroup={artworkGroup}
+            isSelected={selectedTrackId === track.id}
+            isTabStop={tabStopId === track.id}
+            playback={currentTrack?.id !== track.id ? null : state.isPlaying ? 'playing' : 'paused'}
+            showNumber={showTrackNumber || showGroupedArtwork}
+            showArtist={showArtistColumn}
+            showAlbum={effectiveShowAlbumColumn}
+            rowRefs={rowRefs}
+            handlersRef={handlersRef}
+        />
     );
 
     useEffect(() => {
@@ -532,146 +554,16 @@ export function TrackTable({
                     {showGroupedArtwork ? (
                         albumGroups.map((group) => (
                             <tbody key={group.key} className={styles.albumGroup}>
-                                {group.tracks.map((track, idx) => {
-                                    const isPlayingTrack = currentTrack?.id === track.id;
-                                    const isSelected = selectedTrackId === track.id;
-                                    return (
-                                        <tr
-                                            key={track.id}
-                                            ref={(node) => {
-                                                if (node) {
-                                                    rowRefs.current.set(track.id, node);
-                                                } else {
-                                                    rowRefs.current.delete(track.id);
-                                                }
-                                            }}
-                                            className={`${styles.row} ${isSelected ? styles.selectedRow : ''}`}
-                                            onClick={() => {
-                                                setSelectedTrackId(track.id);
-                                                onSelectTrack?.(track);
-                                            }}
-                                            onContextMenu={(e) => handleContextMenu(track, e)}
-                                            onDoubleClick={() => {
-                                                setSelectedTrackId(track.id);
-                                                onSelectTrack?.(track);
-                                                playTrack(track, sortedTracks);
-                                            }}
-                                        >
-                                            {idx === 0 && (
-                                                <td
-                                                    rowSpan={group.tracks.length + 1}
-                                                    className={styles.artworkCell}
-                                                    onContextMenu={(event) =>
-                                                        openContextMenu(
-                                                            event,
-                                                            albumMenuItems(
-                                                                group.albumId,
-                                                                group.tracks,
-                                                            ),
-                                                        )
-                                                    }
-                                                >
-                                                    <div className={styles.artworkCard}>
-                                                        <div
-                                                            className={styles.artworkBox}
-                                                            onDoubleClick={(e) => {
-                                                                e.stopPropagation();
-                                                                if (group.tracks.length > 0) {
-                                                                    playTrack(
-                                                                        group.tracks[0],
-                                                                        group.tracks,
-                                                                    );
-                                                                }
-                                                            }}
-                                                            title={`Double-click to play ${group.album}`}
-                                                        >
-                                                            {group.artworkUrl ? (
-                                                                <img
-                                                                    src={group.artworkUrl}
-                                                                    alt={`${group.album} cover`}
-                                                                    className={styles.artworkImg}
-                                                                    loading="lazy"
-                                                                />
-                                                            ) : (
-                                                                <div
-                                                                    className={
-                                                                        styles.artworkPlaceholder
-                                                                    }
-                                                                >
-                                                                    <MusicNoteIcon
-                                                                        width="32"
-                                                                        height="32"
-                                                                    />
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        {group.albumId ? (
-                                                            <Link
-                                                                to={`/music/albums/${encodeURIComponent(group.albumId)}`}
-                                                                className={styles.artworkAlbumTitle}
-                                                                title={group.album}
-                                                            >
-                                                                {group.album}
-                                                            </Link>
-                                                        ) : (
-                                                            <div
-                                                                className={styles.artworkAlbumTitle}
-                                                                title={group.album}
-                                                            >
-                                                                {group.album}
-                                                            </div>
-                                                        )}
-                                                        <div
-                                                            className={styles.artworkAlbumArtist}
-                                                            title={group.artist}
-                                                        >
-                                                            {group.artist}
-                                                            {group.year ? ` • ${group.year}` : ''}
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                            )}
-                                            {renderTrackCells(track, isPlayingTrack)}
-                                        </tr>
-                                    );
-                                })}
+                                {group.tracks.map((track, idx) =>
+                                    renderRow(track, idx === 0 ? group : undefined),
+                                )}
                                 <tr className={styles.albumSpacerRow} aria-hidden="true">
                                     <td colSpan={trailingColCount} />
                                 </tr>
                             </tbody>
                         ))
                     ) : (
-                        <tbody>
-                            {sortedTracks.map((track) => {
-                                const isPlayingTrack = currentTrack?.id === track.id;
-                                const isSelected = selectedTrackId === track.id;
-                                return (
-                                    <tr
-                                        key={track.id}
-                                        ref={(node) => {
-                                            if (node) {
-                                                rowRefs.current.set(track.id, node);
-                                            } else {
-                                                rowRefs.current.delete(track.id);
-                                            }
-                                        }}
-                                        className={`${styles.row} ${isSelected ? styles.selectedRow : ''}`}
-                                        onClick={() => {
-                                            setSelectedTrackId(track.id);
-                                            onSelectTrack?.(track);
-                                        }}
-                                        onContextMenu={(e) => handleContextMenu(track, e)}
-                                        onDoubleClick={() => {
-                                            setSelectedTrackId(track.id);
-                                            onSelectTrack?.(track);
-                                            playTrack(track, sortedTracks);
-                                        }}
-                                    >
-                                        {renderTrackCells(track, isPlayingTrack)}
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
+                        <tbody>{sortedTracks.map((track) => renderRow(track))}</tbody>
                     )}
                 </table>
             </div>

@@ -199,6 +199,11 @@
     background: rgb(255 255 255 / 0.12);
 }
 
+.cardTrackBtn:focus-visible {
+    background: rgb(255 255 255 / 0.22);
+    box-shadow: inset 0 0 0 2px #88c4ff;
+}
+
 .cardTrackPlaying {
     background: rgb(56 117 215 / 0.45);
     color: #ffffff;

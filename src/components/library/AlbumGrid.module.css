@@ -38,6 +38,11 @@
     height: 100%;
 }
 
+/* On the box, which would clip a ring drawn around the link inside it */
+.coverBox:has(.coverLink:focus-visible) {
+    box-shadow: var(--wt-focus-ring);
+}
+
 .coverImg {
     width: 100%;
     height: 100%;

@@ -14,6 +14,7 @@ import { useContextMenu } from '@/components/menu/ContextMenu';
 import { useAlbumMenuItems } from '@/components/menu/useAlbumMenuItems';
 import { useTrackMenuItems } from '@/components/menu/useTrackMenuItems';
 import { formatDuration } from '@/utils/format';
+import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
 import {
     COVERFLOW_DRAG_THRESHOLD,
     COVERFLOW_FLICK_LIMIT,
@@ -733,10 +734,45 @@ export function CoverFlow({
         step(0);
     };
 
+    // Up and down walk the tracks of an open card. Returns whether the key was used for that.
+    const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const list = cardRef.current?.querySelector('ul');
+        if (!list || animRef.current.flipTarget !== 1) {
+            return false;
+        }
+        const buttons = Array.from(list.querySelectorAll('button'));
+        const index = buttons.indexOf(event.target as HTMLButtonElement);
+        if (index === -1) {
+            // Arriving from the scrollbar
+            if (event.target !== thumbRef.current || !/^Arrow(Up|Down)$/.test(event.key)) {
+                return false;
+            }
+            const playing = flippedTracks.findIndex((track) => track.id === playingTrackId);
+            focusItem(list, buttons[Math.max(0, playing)]);
+            event.preventDefault();
+            return true;
+        }
+        const next = navigateList(event, index, buttons.length, {
+            pageSize: getPageSize(list, buttons[index]),
+        });
+        if (next === null) {
+            return false;
+        }
+        focusItem(list, buttons[next]);
+        return true;
+    };
+
     // Keyboard navigation
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.altKey || event.ctrlKey || event.metaKey) {
+        if (event.altKey || event.ctrlKey || event.metaKey || handleCardKeyDown(event)) {
             return;
+        }
+        // Other keys that leave the card would take the focus with it as it closes
+        if (
+            /^(Arrow(Left|Right)|Escape)$/.test(event.key) &&
+            cardRef.current?.contains(event.target as Node)
+        ) {
+            thumbRef.current?.focus({ preventScroll: true });
         }
         switch (event.key) {
             case 'ArrowLeft':

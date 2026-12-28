@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
     AlbumsIcon,
@@ -9,6 +10,7 @@ import {
     ServerSourceIcon,
 } from '@/components/icons/SidebarIcons';
 import { useSource } from '@/state/SourceContext';
+import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
 import { NowPlayingArtwork } from './NowPlayingArtwork';
 import styles from './Sidebar.module.css';
 
@@ -26,9 +28,29 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
         navigate('/music/songs');
     };
 
+    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const scroller = event.currentTarget;
+        const items = Array.from(scroller.querySelectorAll<HTMLElement>('a, button'));
+        const index = items.indexOf(event.target as HTMLElement);
+        if (index === -1) {
+            return;
+        }
+        const next = navigateList(event, index, items.length, {
+            pageSize: getPageSize(scroller, items[index]),
+        });
+        if (next === null || next === index) {
+            return;
+        }
+        focusItem(scroller, items[next]);
+        // Views open as they are reached; switching source waits for Enter
+        if (items[next] instanceof HTMLAnchorElement) {
+            items[next].click();
+        }
+    };
+
     return (
         <aside className={styles.sidebar} style={{ width }} aria-label="Library navigation">
-            <div className={styles.scroller}>
+            <div className={styles.scroller} onKeyDown={handleKeyDown}>
                 <section className={styles.section}>
                     <h2 className={styles.sectionHeader}>LIBRARY</h2>
                     <ul className={styles.navList}>
