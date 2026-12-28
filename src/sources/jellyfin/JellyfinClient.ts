@@ -34,6 +34,16 @@ export interface JellyfinBaseItemDto {
     MediaSources?: Array<{
         Bitrate?: number;
         Size?: number;
+        Container?: string;
+        Path?: string;
+        MediaStreams?: Array<{
+            Type?: string;
+            Codec?: string;
+            BitRate?: number;
+            SampleRate?: number;
+            BitDepth?: number;
+            Channels?: number;
+        }>;
     }>;
     ImageTags?: {
         Primary?: string;
@@ -48,6 +58,10 @@ export interface JellyfinBaseItemDto {
 export interface JellyfinItemsResponse {
     Items: JellyfinBaseItemDto[];
     TotalRecordCount: number;
+}
+
+export interface JellyfinLyricsResponse {
+    Lyrics?: Array<{ Text?: string }>;
 }
 
 export interface JellyfinClientConfig {
@@ -168,6 +182,10 @@ export class JellyfinClient {
         return this.request<JellyfinBaseItemDto>(
             `/Users/${encodeURIComponent(this.userId)}/Items/${encodeURIComponent(itemId)}`,
         );
+    }
+
+    async getLyrics(itemId: string): Promise<JellyfinLyricsResponse> {
+        return this.request<JellyfinLyricsResponse>(`/Audio/${encodeURIComponent(itemId)}/Lyrics`);
     }
 
     async getAlbumArtists(searchTerm?: string): Promise<JellyfinItemsResponse> {

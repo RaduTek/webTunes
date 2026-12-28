@@ -7,6 +7,7 @@ import type {
     PlaybackReportEvent,
     SourceConnectionConfig,
     StreamSource,
+    TrackDetails,
 } from '@/types/source';
 import { JellyfinClient } from './JellyfinClient';
 import {
@@ -137,6 +138,31 @@ export class JellyfinProvider implements MediaSourceProvider {
 
     async resolveStreamUrl(track: Track): Promise<StreamSource> {
         return { url: this.client.buildStreamUrl(track.id) };
+    }
+
+    async getTrackDetails(track: Track): Promise<TrackDetails> {
+        const [item, lyrics] = await Promise.all([
+            this.client.getItemById(track.id),
+            // Servers answer 404 for a song without lyrics
+            this.client.getLyrics(track.id).catch(() => null),
+        ]);
+        const media = item.MediaSources?.[0];
+        const audio = media?.MediaStreams?.find((stream) => stream.Type === 'Audio');
+        const text = lyrics?.Lyrics?.map((line) => line.Text ?? '')
+            .join('\n')
+            .trim();
+        const bitrate = audio?.BitRate ?? media?.Bitrate;
+        return {
+            location: media?.Path ?? null,
+            lyrics: text || null,
+            container: media?.Container ?? null,
+            codec: audio?.Codec?.toUpperCase() ?? null,
+            bitrateKbps: bitrate ? Math.round(bitrate / 1000) : null,
+            sampleRateHz: audio?.SampleRate ?? null,
+            bitsPerSample: audio?.BitDepth ?? null,
+            channels: audio?.Channels ?? null,
+            fileSizeBytes: media?.Size ?? null,
+        };
     }
 
     async fetchStreamBlobUrl(track: Track, signal?: AbortSignal): Promise<string> {

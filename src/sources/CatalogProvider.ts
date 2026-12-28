@@ -6,6 +6,7 @@ import type {
     MediaSourceProvider,
     MediaSourceType,
     StreamSource,
+    TrackDetails,
 } from '@/types/source';
 
 export interface Catalog {
@@ -31,6 +32,7 @@ export abstract class CatalogProvider implements MediaSourceProvider {
     protected abstract loadCatalog(): Promise<Catalog>;
     abstract resolveStreamUrl(track: Track, signal?: AbortSignal): Promise<StreamSource>;
     abstract getPlaylists(): Promise<Playlist[]>;
+    abstract getTrackDetails(track: Track): Promise<TrackDetails>;
     abstract getPlaylistTracks(playlistId: string): Promise<Track[]>;
 
     isAuthenticated(): boolean {

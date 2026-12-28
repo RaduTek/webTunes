@@ -1,6 +1,6 @@
 import { CatalogProvider, type Catalog } from '@/sources/CatalogProvider';
 import type { Playlist, Track } from '@/types/media';
-import type { SourceConnectionConfig, StreamSource } from '@/types/source';
+import type { SourceConnectionConfig, StreamSource, TrackDetails } from '@/types/source';
 import { buildCatalog } from './localCatalog';
 import { loadLibrary, type LocalLibrary } from './localStore';
 
@@ -82,7 +82,8 @@ export class LocalProvider extends CatalogProvider {
         return (playlist?.trackIds ?? []).flatMap((id) => tracks.get(id) ?? []);
     }
 
-    async resolveStreamUrl(track: Track): Promise<StreamSource> {
+    /** Reads a track's file from the folder, asking for access again if needed. */
+    private async openFile(track: Track): Promise<{ file: File; location: string }> {
         const { library, paths } = await this.load();
         const path = paths.get(track.id);
         await ensureReadAccess(library.handle);
@@ -97,10 +98,36 @@ export class LocalProvider extends CatalogProvider {
                 directory = await directory.getDirectoryHandle(folder);
             }
             const file = await (await directory.getFileHandle(fileName)).getFile();
-            const url = URL.createObjectURL(file);
-            return { url, release: () => URL.revokeObjectURL(url) };
+            return { file, location: `${library.handle.name}/${path}` };
         } catch {
             throw new Error(`"${track.title}" is no longer in the folder. Rescan it.`);
         }
+    }
+
+    async resolveStreamUrl(track: Track): Promise<StreamSource> {
+        const { file } = await this.openFile(track);
+        const url = URL.createObjectURL(file);
+        return { url, release: () => URL.revokeObjectURL(url) };
+    }
+
+    async getTrackDetails(track: Track): Promise<TrackDetails> {
+        const { file, location } = await this.openFile(track);
+        const { parseBlob } = await import('music-metadata');
+        const { common, format } = await parseBlob(file, { skipCovers: true });
+        const lyrics = (common.lyrics ?? [])
+            .map((tag) => tag.text || tag.syncText.map((line) => line.text).join('\n'))
+            .find((text) => text.trim());
+        return {
+            location,
+            lyrics: lyrics?.trim() ?? null,
+            container: format.container ?? null,
+            codec: format.codec ?? null,
+            // Some files only give it away when read to the end, as the scan did
+            bitrateKbps: format.bitrate ? Math.round(format.bitrate / 1000) : track.bitrateKbps,
+            sampleRateHz: format.sampleRate ?? null,
+            bitsPerSample: format.bitsPerSample ?? null,
+            channels: format.numberOfChannels ?? null,
+            fileSizeBytes: file.size,
+        };
     }
 }

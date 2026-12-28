@@ -111,6 +111,28 @@
     --wt-menu-highlight-border: #4a6ce8;
     --wt-menu-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 5px 16px rgba(0, 0, 0, 0.36);
 
+    /* Modal windows (Aqua metal) */
+    --wt-modal-scrim: rgba(0, 0, 0, 0.22);
+    --wt-modal-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.45);
+    --wt-modal-bg: #ededed;
+    --wt-modal-titlebar-bg: linear-gradient(180deg, #e9e9e9 0%, #d0d0d0 50%, #b4b4b4 100%);
+    --wt-modal-titlebar-border: #6f6f6f;
+    --wt-modal-titlebar-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
+    /* Tab view */
+    --wt-tabs-pane-bg: #e4e4e4;
+    --wt-tabs-pane-border: #c2c2c2;
+    --wt-tabs-bg: linear-gradient(180deg, #ffffff 0%, #f1f1f1 50%, #e6e6e6 51%, #f4f4f4 100%);
+    --wt-tabs-selected-bg: linear-gradient(
+        180deg,
+        #c4dcf8 0%,
+        #8dbcf2 50%,
+        #5c9fe9 51%,
+        #a5d3fb 100%
+    );
+    --wt-tabs-border: #8e8e8e;
+    --wt-tabs-selected-border: #3f6fae;
+
     /* Focus */
     --wt-focus-ring: 0 0 0 2px rgba(56, 117, 215, 0.45);
 }

@@ -1,7 +1,7 @@
 import { CatalogProvider, type Catalog } from '@/sources/CatalogProvider';
 import type { Playlist, Track } from '@/types/media';
-import type { StreamSource } from '@/types/source';
-import { getDemoTrackAudioUrl } from './demoAudio';
+import type { StreamSource, TrackDetails } from '@/types/source';
+import { DEMO_SAMPLE_RATE, getDemoTrackAudioUrl } from './demoAudio';
 import {
     DEMO_ALBUMS,
     DEMO_ARTISTS,
@@ -34,5 +34,20 @@ export class DemoProvider extends CatalogProvider {
     async resolveStreamUrl(track: Track): Promise<StreamSource> {
         // Cached for the life of the page, so there is nothing to release
         return { url: getDemoTrackAudioUrl(track.id, track.durationSeconds) };
+    }
+
+    /** Describes the WAV that is generated for playback: 16-bit mono. */
+    async getTrackDetails(track: Track): Promise<TrackDetails> {
+        return {
+            location: null,
+            lyrics: null,
+            container: 'WAVE',
+            codec: 'PCM',
+            bitrateKbps: Math.round((DEMO_SAMPLE_RATE * 16) / 1000),
+            sampleRateHz: DEMO_SAMPLE_RATE,
+            bitsPerSample: 16,
+            channels: 1,
+            fileSizeBytes: 44 + Math.floor(DEMO_SAMPLE_RATE * track.durationSeconds) * 2,
+        };
     }
 }

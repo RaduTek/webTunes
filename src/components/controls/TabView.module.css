@@ -1,0 +1,64 @@
+.tabView {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.tabs {
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    display: flex;
+    border-radius: 4px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+    user-select: none;
+}
+
+.tab {
+    height: 21px;
+    min-width: 68px;
+    padding: 0 12px;
+    border: 1px solid var(--wt-tabs-border);
+    border-left-width: 0;
+    background: var(--wt-tabs-bg);
+    color: var(--wt-text-primary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.tab:first-child {
+    border-left-width: 1px;
+    border-radius: 4px 0 0 4px;
+}
+
+.tab:last-child {
+    border-radius: 0 4px 4px 0;
+}
+
+.tab:active {
+    filter: brightness(0.92);
+}
+
+.tab[aria-selected='true'] {
+    border-color: var(--wt-tabs-selected-border);
+    background: var(--wt-tabs-selected-bg);
+}
+
+.pane {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    /* Tucked up under the lower half of the tabs */
+    margin-top: -11px;
+    padding: 22px 14px 14px;
+    background: var(--wt-tabs-pane-bg);
+    border: 1px solid var(--wt-tabs-pane-border);
+    border-radius: 5px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.pane:focus-visible {
+    outline: none;
+    box-shadow: var(--wt-focus-ring);
+}

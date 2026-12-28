@@ -1,0 +1,69 @@
+.header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.artwork {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    background: #d5d5d5;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.summary {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.summary > * {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.summary strong {
+    font-size: var(--wt-font-size-lg);
+}
+
+.fields {
+    margin: 0;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 8px;
+}
+
+.row {
+    display: contents;
+}
+
+.fields dt {
+    text-align: right;
+    color: var(--wt-text-secondary);
+}
+
+.fields dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.lyrics {
+    margin: 0;
+    white-space: pre-wrap;
+    text-align: center;
+    line-height: 1.6;
+    user-select: text;
+}
+
+.note {
+    margin: 24px 0 0;
+    text-align: center;
+    color: var(--wt-text-muted);
+}

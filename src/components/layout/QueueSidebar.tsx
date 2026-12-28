@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { MusicNoteIcon } from '@/components/icons/SidebarIcons';
 import { PlayingSpeakerIcon } from '@/components/icons/ViewIcons';
+import { useShowTrackInfo } from '@/components/info/TrackInfoProvider';
 import { useContextMenu } from '@/components/menu/ContextMenu';
 import { usePlayerActions, usePlayerState } from '@/state/PlayerContext';
 import { useSource } from '@/state/SourceContext';
@@ -99,6 +100,7 @@ export function QueueSidebar({ width }: { width: number }) {
         usePlayerActions();
     const { provider } = useSource();
     const openContextMenu = useContextMenu();
+    const showTrackInfo = useShowTrackInfo();
     const [menuIndex, setMenuIndex] = useState<number | null>(null);
     const currentRef = useRef<HTMLLIElement>(null);
     const listRef = useRef<HTMLOListElement>(null);
@@ -234,6 +236,11 @@ export function QueueSidebar({ width }: { width: number }) {
                     {
                         label: 'Remove from queue',
                         onSelect: () => removeFromQueue(index),
+                    },
+                    'separator',
+                    {
+                        label: 'Get Info',
+                        onSelect: () => showTrackInfo(queue[index]),
                     },
                 ],
                 () => setMenuIndex(null),

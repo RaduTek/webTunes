@@ -48,6 +48,20 @@ export interface ArtistDetailResult {
     tracks: Track[];
 }
 
+/** What is only known about a track by looking at its file, fetched when asked for. */
+export interface TrackDetails {
+    /** Where the file is, if the source says. */
+    location: string | null;
+    lyrics: string | null;
+    container: string | null;
+    codec: string | null;
+    bitrateKbps: number | null;
+    sampleRateHz: number | null;
+    bitsPerSample: number | null;
+    channels: number | null;
+    fileSizeBytes: number | null;
+}
+
 export interface StreamSource {
     url: string;
     /** Frees the URL once it is no longer playing. */
@@ -71,6 +85,7 @@ export interface MediaSourceProvider {
     getPlaylists(): Promise<Playlist[]>;
     getPlaylistTracks(playlistId: string): Promise<Track[]>;
     resolveStreamUrl(track: Track, signal?: AbortSignal): Promise<StreamSource>;
+    getTrackDetails(track: Track): Promise<TrackDetails>;
     fetchStreamBlobUrl?(track: Track, signal?: AbortSignal): Promise<string>;
     reportPlaybackState?(
         track: Track,

@@ -4,7 +4,7 @@
  * the audio player, scrubber, volume, and queue work offline with zero network calls.
  */
 
-const SAMPLE_RATE = 22050;
+export const DEMO_SAMPLE_RATE = 22050;
 const audioUrlCache = new Map<string, string>();
 
 const CHORD_PROGRESSIONS: number[][][] = [
@@ -49,7 +49,7 @@ function writeAscii(view: DataView, offset: number, value: string): void {
 }
 
 export function createDemoWavBuffer(trackId: string, durationSeconds = 12): ArrayBuffer {
-    const totalSamples = Math.floor(SAMPLE_RATE * durationSeconds);
+    const totalSamples = Math.floor(DEMO_SAMPLE_RATE * durationSeconds);
     const dataByteLength = totalSamples * 2;
     const buffer = new ArrayBuffer(44 + dataByteLength);
     const view = new DataView(buffer);
@@ -61,8 +61,8 @@ export function createDemoWavBuffer(trackId: string, durationSeconds = 12): Arra
     view.setUint32(16, 16, true);
     view.setUint16(20, 1, true);
     view.setUint16(22, 1, true);
-    view.setUint32(24, SAMPLE_RATE, true);
-    view.setUint32(28, SAMPLE_RATE * 2, true);
+    view.setUint32(24, DEMO_SAMPLE_RATE, true);
+    view.setUint32(28, DEMO_SAMPLE_RATE * 2, true);
     view.setUint16(32, 2, true);
     view.setUint16(34, 16, true);
     writeAscii(view, 36, 'data');
@@ -74,7 +74,7 @@ export function createDemoWavBuffer(trackId: string, durationSeconds = 12): Arra
     const chordDuration = durationSeconds / progression.length;
 
     for (let i = 0; i < totalSamples; i += 1) {
-        const t = i / SAMPLE_RATE;
+        const t = i / DEMO_SAMPLE_RATE;
         const chordIndex = Math.min(progression.length - 1, Math.floor(t / chordDuration));
         const localT = t - chordIndex * chordDuration;
         const chord = progression[chordIndex];
