@@ -29,6 +29,7 @@ src/
 - **Reference metrics**: `reference/UI_METRICS_SUMMARY.md` documents extracted iTunes 9.1.1 / 10.6.3 / 11.4 layout dimensions, column widths, and typography. Default visual target is iTunes 10.6.3.
 - **Pluggable sources**: New media sources implement `CatalogProvider` and register through `SourceRegistry` rather than coupling UI components to a specific backend.
 - **Static-host friendly routing**: `HashRouter` + Vite `base: './'` must be preserved so builds run from any subpath.
+- **Branching & releases**: Active development happens on `dev`; `main` is fast-forwarded from `dev` for releases, which triggers `.github/workflows/deploy-pages.yml` to build and publish to GitHub Pages.
 
 ---
 
