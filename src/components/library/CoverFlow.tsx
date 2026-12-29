@@ -370,13 +370,22 @@ export function CoverFlow({
         };
     }, []);
 
+    // The scrollbar thumb is where focus rests, so that the keys keep driving Cover Flow
+    const focusThumb = useCallback(() => {
+        thumbRef.current?.focus({ preventScroll: true });
+    }, []);
+
     const closeCard = useCallback(() => {
+        // The card's content would take the focus with it as it goes
+        if (cardRef.current?.contains(document.activeElement)) {
+            focusThumb();
+        }
         const anim = animRef.current;
         if (anim.flipped !== -1 && anim.flipTarget !== 0) {
             anim.flipTarget = 0;
             startAnimation();
         }
-    }, [startAnimation]);
+    }, [focusThumb, startAnimation]);
 
     const openCard = useCallback(
         (index: number) => {
@@ -601,13 +610,15 @@ export function CoverFlow({
 
     // Stage pointer drag / flick / tap
     const handleStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (event.button !== 0 && event.pointerType === 'mouse') {
-            return;
-        }
         if ((event.target as HTMLElement).closest(`.${styles.card}`)) {
             return;
         }
-        thumbRef.current?.focus({ preventScroll: true });
+        // Without this the browser's own mouse down would blur the thumb again
+        event.preventDefault();
+        focusThumb();
+        if (event.button !== 0 && event.pointerType === 'mouse') {
+            return;
+        }
         event.currentTarget.setPointerCapture(event.pointerId);
         dragRef.current = {
             pointerId: event.pointerId,
@@ -687,7 +698,7 @@ export function CoverFlow({
             return;
         }
         event.preventDefault();
-        thumbRef.current?.focus({ preventScroll: true });
+        focusThumb();
 
         const trackEl = trackRef.current;
         const thumbEl = thumbRef.current;
@@ -751,8 +762,10 @@ export function CoverFlow({
         const buttons = Array.from(list.querySelectorAll('button'));
         const index = buttons.indexOf(event.target as HTMLButtonElement);
         if (index === -1) {
-            // Arriving from the scrollbar
-            if (event.target !== thumbRef.current || !/^Arrow(Up|Down)$/.test(event.key)) {
+            // Arriving from the scrollbar or the card itself
+            const fromOutside =
+                event.target === thumbRef.current || event.target === cardRef.current;
+            if (!fromOutside || !/^Arrow(Up|Down)$/.test(event.key)) {
                 return false;
             }
             const playing = flippedTracks.findIndex((track) => track.id === playingTrackId);
@@ -780,7 +793,7 @@ export function CoverFlow({
             /^(Arrow(Left|Right)|Escape)$/.test(event.key) &&
             cardRef.current?.contains(event.target as Node)
         ) {
-            thumbRef.current?.focus({ preventScroll: true });
+            focusThumb();
         }
         switch (event.key) {
             case 'ArrowLeft':
@@ -963,6 +976,7 @@ export function CoverFlow({
                         ref={cardRef}
                         className={styles.card}
                         role="group"
+                        tabIndex={-1}
                         aria-label={`${flippedAlbum.title} track list`}
                         style={{
                             width: cardBox.width,
@@ -1066,7 +1080,10 @@ export function CoverFlow({
                     <button
                         type="button"
                         className={`${styles.arrow} ${styles.prev}`}
-                        onClick={() => step(-1)}
+                        onClick={() => {
+                            focusThumb();
+                            step(-1);
+                        }}
                         disabled={activeIndex <= 0}
                         title="Previous Album"
                         aria-label="Previous Album"
@@ -1103,7 +1120,10 @@ export function CoverFlow({
                     <button
                         type="button"
                         className={`${styles.arrow} ${styles.next}`}
-                        onClick={() => step(1)}
+                        onClick={() => {
+                            focusThumb();
+                            step(1);
+                        }}
                         disabled={activeIndex >= lastIndex}
                         title="Next Album"
                         aria-label="Next Album"
@@ -1117,7 +1137,10 @@ export function CoverFlow({
                 <button
                     type="button"
                     className={styles.expand}
-                    onClick={toggleFullscreen}
+                    onClick={() => {
+                        focusThumb();
+                        void toggleFullscreen();
+                    }}
                     title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
                     aria-label={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
                 >

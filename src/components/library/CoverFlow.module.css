@@ -133,6 +133,7 @@
     line-height: 1.25;
     text-align: left;
     box-shadow: 0 8px 28px rgb(0 0 0 / 0.75);
+    outline: none;
     will-change: transform;
 }
 
@@ -394,10 +395,15 @@
 }
 
 .thumb:focus-visible {
-    border-color: #88c4ff;
-    box-shadow:
-        0 0 0 2px rgb(91 157 217 / 0.8),
-        inset 0 1px 0 rgb(255 255 255 / 0.3);
+    border-color: #d0d0d0;
+    background: linear-gradient(
+        180deg,
+        #9a9a9a 0%,
+        #5e5e5e 46%,
+        #363636 50%,
+        #3c3c3c 84%,
+        #5a5a5a 100%
+    );
 }
 
 /* Glossy black arrow endcap buttons (reference: 18660.png, 18661.png) */
