@@ -144,8 +144,8 @@ export class JellyfinClient {
         return (await response.json()) as T;
     }
 
-    async getPublicSystemInfo(): Promise<JellyfinPublicSystemInfo> {
-        return this.request<JellyfinPublicSystemInfo>('/System/Info/Public');
+    async getPublicSystemInfo(signal?: AbortSignal): Promise<JellyfinPublicSystemInfo> {
+        return this.request<JellyfinPublicSystemInfo>('/System/Info/Public', { signal });
     }
 
     async authenticateByName(username: string, password: string): Promise<JellyfinAuthResponse> {

@@ -38,6 +38,9 @@ export function SourcesPage() {
         scan,
         addLocalFolder,
         rescanSource,
+        isOnline,
+        getSourceUnavailableReason,
+        recheckSource,
     } = useSource();
     const navigate = useNavigate();
 
@@ -48,6 +51,7 @@ export function SourcesPage() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
+    const [recheckingId, setRecheckingId] = useState<string | null>(null);
 
     const [folderError, setFolderError] = useState<string | null>(null);
     const canAddFolders = 'showDirectoryPicker' in window;
@@ -101,6 +105,15 @@ export function SourcesPage() {
         }
     };
 
+    const handleRecheck = async (sourceId: string) => {
+        setRecheckingId(sourceId);
+        try {
+            await recheckSource(sourceId);
+        } finally {
+            setRecheckingId((current) => (current === sourceId ? null : current));
+        }
+    };
+
     return (
         <div className={styles.page}>
             <div className={styles.container}>
@@ -117,8 +130,14 @@ export function SourcesPage() {
                     <ul className={styles.sourceList}>
                         {sources.map((source) => {
                             const isActive = source.id === activeSourceId;
+                            const unavailableReason = getSourceUnavailableReason(source.id);
+                            const isUnavailable = unavailableReason !== null;
+                            const isRechecking = recheckingId === source.id;
                             return (
-                                <li key={source.id} className={styles.sourceRow}>
+                                <li
+                                    key={source.id}
+                                    className={`${styles.sourceRow} ${isUnavailable ? styles.sourceRowUnavailable : ''}`}
+                                >
                                     <div className={styles.sourceInfo}>
                                         <ServerSourceIcon className={styles.sourceIcon} />
                                         <div>
@@ -134,16 +153,34 @@ export function SourcesPage() {
                                                         Active
                                                     </span>
                                                 )}
+                                                {isUnavailable && (
+                                                    <span
+                                                        className={styles.unavailableBadge}
+                                                        title={unavailableReason}
+                                                    >
+                                                        Unavailable
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className={styles.sourceMeta}>
                                                 {describeSource(source)}
+                                                {isUnavailable && ` • ${unavailableReason}`}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className={styles.sourceActions}>
+                                        {isUnavailable && isOnline && (
+                                            <Button
+                                                disabled={isRechecking}
+                                                onClick={() => void handleRecheck(source.id)}
+                                            >
+                                                {isRechecking ? 'Checking...' : 'Retry'}
+                                            </Button>
+                                        )}
                                         {!isActive && (
                                             <Button
+                                                disabled={isUnavailable}
                                                 onClick={() => {
                                                     selectSource(source.id);
                                                     navigate('/music/songs');
@@ -231,6 +268,11 @@ export function SourcesPage() {
                 <section className={styles.card}>
                     <h2 className={styles.cardTitle}>Add Jellyfin Server</h2>
                     <form className={styles.form} onSubmit={handleSubmit}>
+                        {!isOnline && (
+                            <div className={styles.infoBox} role="status">
+                                Offline Mode: reconnect to the internet to add a Jellyfin server.
+                            </div>
+                        )}
                         <div className={styles.field}>
                             <label htmlFor="jf-url" className={styles.label}>
                                 Server URL
@@ -303,7 +345,7 @@ export function SourcesPage() {
                         )}
 
                         <div className={styles.formFooter}>
-                            <Button color="blue" type="submit" disabled={submitting}>
+                            <Button color="blue" type="submit" disabled={submitting || !isOnline}>
                                 {submitting ? 'Connecting...' : 'Sign In & Connect'}
                             </Button>
                         </div>

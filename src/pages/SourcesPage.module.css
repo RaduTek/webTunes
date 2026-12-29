@@ -63,6 +63,15 @@
     background: #fafbfc;
 }
 
+.sourceRowUnavailable {
+    background: #f3f4f6;
+    border-color: #d7dce3;
+}
+
+.sourceRowUnavailable .sourceIcon {
+    opacity: 0.5;
+}
+
 .sourceInfo {
     display: flex;
     align-items: center;
@@ -90,6 +99,16 @@
     border-radius: 9px;
     background: var(--wt-accent);
     color: #ffffff;
+}
+
+.unavailableBadge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 9px;
+    background: var(--wt-badge-unavailable-bg);
+    border: 1px solid var(--wt-badge-unavailable-border);
+    color: var(--wt-badge-unavailable-text);
 }
 
 .sourceMeta {
@@ -142,6 +161,15 @@
     display: flex;
     justify-content: flex-end;
     margin-top: 4px;
+}
+
+.infoBox {
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--wt-badge-offline-border);
+    background: #fbf5e6;
+    color: var(--wt-badge-offline-text);
+    font-size: var(--wt-font-size-sm);
 }
 
 .errorBox {

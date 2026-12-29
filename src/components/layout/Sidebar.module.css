@@ -60,6 +60,27 @@
     cursor: pointer;
 }
 
+.unavailable {
+    opacity: 0.58;
+    cursor: not-allowed;
+}
+
+.unavailable:hover {
+    background: transparent;
+}
+
+.unavailableTag {
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 8px;
+    background: var(--wt-badge-unavailable-bg);
+    border: 1px solid var(--wt-badge-unavailable-border);
+    color: var(--wt-badge-unavailable-text);
+    flex-shrink: 0;
+}
+
 .active {
     --wt-sidebar-icon-current-fill: var(--wt-sidebar-icon-fill-selected);
     --wt-sidebar-icon-current-filter: var(--wt-sidebar-icon-filter-selected);

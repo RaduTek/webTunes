@@ -28,9 +28,10 @@ export function StatusBar({
 }: StatusBarProps) {
     const { shuffle, repeat } = usePlayerState();
     const { toggleShuffle, cycleRepeat } = usePlayerActions();
-    const { statusSummary, activeSourceConfig } = useSource();
+    const { statusSummary, activeSourceConfig, isOnline, getSourceUnavailableReason } = useSource();
     const navigate = useNavigate();
 
+    const activeUnavailableReason = getSourceUnavailableReason(activeSourceConfig.id);
     const repeatTitle =
         repeat === 'off' ? 'Repeat: Off' : repeat === 'all' ? 'Repeat: All' : 'Repeat: One';
 
@@ -71,11 +72,25 @@ export function StatusBar({
             <div className={styles.centerTotals}>{formatLibrarySummary(statusSummary)}</div>
 
             <div className={styles.rightStatus}>
+                {!isOnline && (
+                    <span
+                        className={styles.offlineBadge}
+                        role="status"
+                        aria-live="polite"
+                        title="No network connection. Online media sources are unavailable."
+                    >
+                        Offline Mode
+                    </span>
+                )}
                 <button
                     type="button"
-                    className={styles.sourcePill}
+                    className={`${styles.sourcePill} ${activeUnavailableReason ? styles.sourcePillUnavailable : ''}`}
                     onClick={() => navigate('/sources')}
-                    title="Switch or configure media sources"
+                    title={
+                        activeUnavailableReason
+                            ? `${activeSourceConfig.name} is unavailable (${activeUnavailableReason}). Click to switch media sources.`
+                            : 'Switch or configure media sources'
+                    }
                 >
                     {activeSourceConfig.name}
                 </button>

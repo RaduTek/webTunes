@@ -201,6 +201,16 @@
     );
     --wt-capacity-highlight: 0 1px 0 rgba(255, 255, 255, 0.5);
 
+    /* Status badges */
+    --wt-badge-offline-bg: linear-gradient(180deg, #f3e4c3 0%, #e4cb94 100%);
+    --wt-badge-offline-border: #ad8d4a;
+    --wt-badge-offline-text: #594312;
+    --wt-badge-offline-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 0 rgba(255, 255, 255, 0.5);
+    --wt-badge-unavailable-bg: #ebeef2;
+    --wt-badge-unavailable-border: #b8c0cc;
+    --wt-badge-unavailable-text: #5a6370;
+
     /* Focus */
     --wt-focus-ring: 0 0 0 2px rgba(56, 117, 215, 0.45);
 

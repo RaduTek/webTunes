@@ -28,7 +28,13 @@ import { DEMO_SOURCE_ID } from '@/sources/demo/demoCatalog';
 import { ensureReadAccess } from '@/sources/local/LocalProvider';
 import { scanFolder } from '@/sources/local/localScanner';
 import { deleteLibrary, loadLibrary, saveLibrary } from '@/sources/local/localStore';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { JellyfinClient, normalizeServerUrl } from '@/sources/jellyfin/JellyfinClient';
+import {
+    getSourceUnavailableReason as resolveSourceUnavailableReason,
+    isOnlineSource,
+    probeOnlineSource,
+} from '@/sources/sourceAvailability';
 
 export interface ScanProgress {
     name: string;
@@ -81,6 +87,13 @@ interface SourceContextValue {
     renameSource: (sourceId: string, name: string) => void;
     removeSource: (sourceId: string) => void;
     refreshPlaylists: () => Promise<void>;
+    /** False when the browser reports no network connectivity. */
+    isOnline: boolean;
+    /** Returns a short reason if a source cannot be reached right now, or null if available. */
+    getSourceUnavailableReason: (sourceId: string) => string | null;
+    isSourceAvailable: (sourceId: string) => boolean;
+    /** Re-probes an online source to check if it is reachable again. */
+    recheckSource: (sourceId: string) => Promise<boolean>;
 }
 
 const SourceContext = createContext<SourceContextValue | null>(null);
@@ -99,6 +112,8 @@ export function SourceProvider({ children }: { children: ReactNode }) {
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusSummary, setStatusSummary] = useState<LibrarySummary>(EMPTY_SUMMARY);
+    const isOnline = useOnlineStatus();
+    const [reachability, setReachability] = useState<Record<string, boolean>>({});
 
     const [hideDemo, setHideDemoState] = useState(loadHideDemo);
     // The demo comes back when it is all there is, so that there is always a library
@@ -137,14 +152,85 @@ export function SourceProvider({ children }: { children: ReactNode }) {
         [allSources, providerFor],
     );
 
+    const onlineSources = useMemo(() => allSources.filter(isOnlineSource), [allSources]);
+
+    useEffect(() => {
+        if (!isOnline || onlineSources.length === 0) {
+            return;
+        }
+        const controller = new AbortController();
+        void Promise.all(
+            onlineSources.map(async (source) => {
+                const reachable = await probeOnlineSource(source, controller.signal);
+                return [source.id, reachable] as const;
+            }),
+        ).then((results) => {
+            if (controller.signal.aborted) {
+                return;
+            }
+            setReachability((prev) => {
+                const next = { ...prev };
+                for (const [id, reachable] of results) {
+                    next[id] = reachable;
+                }
+                return next;
+            });
+        });
+
+        return () => {
+            controller.abort();
+        };
+    }, [isOnline, onlineSources]);
+
+    const getSourceUnavailableReason = useCallback(
+        (sourceId: string) => {
+            const config = allSources.find((s) => s.id === sourceId);
+            if (!config) {
+                return null;
+            }
+            return resolveSourceUnavailableReason(config, isOnline, reachability);
+        },
+        [allSources, isOnline, reachability],
+    );
+
+    const isSourceAvailable = useCallback(
+        (sourceId: string) => getSourceUnavailableReason(sourceId) === null,
+        [getSourceUnavailableReason],
+    );
+
+    const recheckSource = useCallback(
+        async (sourceId: string) => {
+            const config = allSources.find((s) => s.id === sourceId);
+            if (!config || !isOnlineSource(config)) {
+                return true;
+            }
+            if (!isOnline) {
+                return false;
+            }
+            const reachable = await probeOnlineSource(config);
+            setReachability((prev) => ({ ...prev, [sourceId]: reachable }));
+            return reachable;
+        },
+        [allSources, isOnline],
+    );
+
+    const activeSourceUnavailable = getSourceUnavailableReason(activeSourceId) !== null;
+
     const refreshPlaylists = useCallback(async () => {
+        if (activeSourceUnavailable) {
+            setPlaylists([]);
+            return;
+        }
         try {
             const loaded = await provider.getPlaylists();
             setPlaylists(loaded);
-        } catch {
+        } catch (err: unknown) {
             setPlaylists([]);
+            if (isOnline && isOnlineSource(activeSourceConfig) && err instanceof TypeError) {
+                setReachability((prev) => ({ ...prev, [activeSourceConfig.id]: false }));
+            }
         }
-    }, [provider]);
+    }, [provider, activeSourceUnavailable, isOnline, activeSourceConfig]);
 
     useEffect(() => {
         void refreshPlaylists();
@@ -207,6 +293,7 @@ export function SourceProvider({ children }: { children: ReactNode }) {
             saveStoredSources(updated);
             return updated;
         });
+        setReachability((prev) => ({ ...prev, [newConfig.id]: true }));
         setActiveSourceId(newConfig.id);
         saveActiveSourceId(newConfig.id);
         setSearchQuery('');
@@ -327,6 +414,10 @@ export function SourceProvider({ children }: { children: ReactNode }) {
             renameSource,
             removeSource,
             refreshPlaylists,
+            isOnline,
+            getSourceUnavailableReason,
+            isSourceAvailable,
+            recheckSource,
         }),
         [
             sources,
@@ -348,6 +439,10 @@ export function SourceProvider({ children }: { children: ReactNode }) {
             renameSource,
             removeSource,
             refreshPlaylists,
+            isOnline,
+            getSourceUnavailableReason,
+            isSourceAvailable,
+            recheckSource,
         ],
     );
 

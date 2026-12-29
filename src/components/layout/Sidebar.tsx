@@ -23,19 +23,25 @@ interface SidebarProps {
 }
 
 export function Sidebar({ width, showArtwork, isResizing = false }: SidebarProps) {
-    const { sources, activeSourceId, playlists, selectSource } = useSource();
+    const { sources, activeSourceId, playlists, selectSource, getSourceUnavailableReason } =
+        useSource();
     const { device } = useDevice();
     const navigate = useNavigate();
     const artworkPane = useCollapsiblePane(showArtwork, { propertyName: 'height' });
 
     const handleSourceClick = (sourceId: string) => {
+        if (getSourceUnavailableReason(sourceId) !== null) {
+            return;
+        }
         selectSource(sourceId);
         navigate('/music/songs');
     };
 
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         const scroller = event.currentTarget;
-        const items = Array.from(scroller.querySelectorAll<HTMLElement>('a, button'));
+        const items = Array.from(
+            scroller.querySelectorAll<HTMLElement>('a, button:not(:disabled)'),
+        );
         const index = items.indexOf(event.target as HTMLElement);
         if (index === -1) {
             return;
@@ -111,26 +117,39 @@ export function Sidebar({ width, showArtwork, isResizing = false }: SidebarProps
                     <ul className={styles.navList}>
                         {sources.map((source) => {
                             const isSelected = source.id === activeSourceId;
+                            const unavailableReason = getSourceUnavailableReason(source.id);
+                            const isUnavailable = unavailableReason !== null;
+                            const defaultTitle =
+                                source.serverUrl ||
+                                (source.type === 'local'
+                                    ? 'Folder on this computer'
+                                    : 'Built-in offline demo catalog');
                             return (
                                 <li key={source.id}>
                                     <button
                                         type="button"
-                                        className={`${styles.navItem} ${styles.sourceBtn}`}
+                                        className={`${styles.navItem} ${styles.sourceBtn} ${isUnavailable ? styles.unavailable : ''}`}
+                                        disabled={isUnavailable}
                                         onClick={() => handleSourceClick(source.id)}
                                         title={
-                                            source.serverUrl ||
-                                            (source.type === 'local'
-                                                ? 'Folder on this computer'
-                                                : 'Built-in offline demo catalog')
+                                            isUnavailable
+                                                ? `${source.name} — Unavailable (${unavailableReason})`
+                                                : defaultTitle
                                         }
                                     >
                                         <SidebarIcon glyph={serverGlyph} />
                                         <span className={styles.label}>{source.name}</span>
-                                        {isSelected && (
-                                            <span
-                                                className={styles.activeDot}
-                                                title="Active source"
-                                            />
+                                        {isUnavailable ? (
+                                            <span className={styles.unavailableTag}>
+                                                Unavailable
+                                            </span>
+                                        ) : (
+                                            isSelected && (
+                                                <span
+                                                    className={styles.activeDot}
+                                                    title="Active source"
+                                                />
+                                            )
                                         )}
                                     </button>
                                 </li>
