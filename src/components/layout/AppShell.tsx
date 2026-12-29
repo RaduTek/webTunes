@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCollapsiblePane } from '@/hooks/useCollapsiblePane';
 import { QueueSidebar } from './QueueSidebar';
 import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
@@ -39,8 +40,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
     const [queueWidth, setQueueWidth] = useState(DEFAULT_QUEUE_WIDTH);
     const draggingRef = useRef<'sidebar' | 'queue' | null>(null);
+    const [resizingTarget, setResizingTarget] = useState<'sidebar' | 'queue' | null>(null);
     const [showArtwork, setShowArtwork] = useStoredFlag(STORAGE_ARTWORK_KEY);
     const [showQueue, setShowQueue] = useStoredFlag(STORAGE_QUEUE_KEY);
+    const queuePane = useCollapsiblePane(showQueue, { propertyName: 'width' });
 
     const handleMouseMove = useCallback((event: MouseEvent) => {
         if (!draggingRef.current) {
@@ -59,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const handleMouseUp = useCallback(() => {
         if (draggingRef.current) {
             draggingRef.current = null;
+            setResizingTarget(null);
             document.body.style.cursor = '';
         }
     }, []);
@@ -74,6 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     const startResizing = (target: 'sidebar' | 'queue') => {
         draggingRef.current = target;
+        setResizingTarget(target);
         document.body.style.cursor = 'col-resize';
     };
 
@@ -81,7 +86,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className={styles.shell}>
             <TopBar />
             <div className={styles.body}>
-                <Sidebar width={sidebarWidth} showArtwork={showArtwork} />
+                <Sidebar
+                    width={sidebarWidth}
+                    showArtwork={showArtwork}
+                    isResizing={resizingTarget === 'sidebar'}
+                />
                 <div
                     className={styles.resizer}
                     onMouseDown={() => startResizing('sidebar')}
@@ -90,8 +99,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     aria-label="Resize sidebar"
                 />
                 <main className={styles.innerFrame}>{children}</main>
-                {showQueue && (
-                    <>
+                {queuePane.mounted && (
+                    <div
+                        className={`${styles.queuePane} ${queuePane.phase === 'open' ? styles.queuePaneOpen : ''} ${resizingTarget === 'queue' ? styles.noTransition : ''}`}
+                        style={{ width: queuePane.expanded ? queueWidth + 1 : 0 }}
+                        aria-hidden={!queuePane.expanded}
+                        inert={!queuePane.expanded}
+                        onTransitionEnd={queuePane.onTransitionEnd}
+                    >
                         <div
                             className={styles.resizer}
                             onMouseDown={() => startResizing('queue')}
@@ -100,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             aria-label="Resize queue"
                         />
                         <QueueSidebar width={queueWidth} />
-                    </>
+                    </div>
                 )}
             </div>
             <StatusBar

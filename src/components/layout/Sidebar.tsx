@@ -8,6 +8,7 @@ import musicGlyph from '@/assets/sidebar/music.svg';
 import playlistGlyph from '@/assets/sidebar/playlist.svg';
 import serverGlyph from '@/assets/sidebar/server.svg';
 import { SidebarIcon } from '@/components/icons/SidebarIcon';
+import { useCollapsiblePane } from '@/hooks/useCollapsiblePane';
 import { useSource } from '@/state/SourceContext';
 import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
 import { NowPlayingArtwork } from './NowPlayingArtwork';
@@ -16,11 +17,13 @@ import styles from './Sidebar.module.css';
 interface SidebarProps {
     width: number;
     showArtwork: boolean;
+    isResizing?: boolean;
 }
 
-export function Sidebar({ width, showArtwork }: SidebarProps) {
+export function Sidebar({ width, showArtwork, isResizing = false }: SidebarProps) {
     const { sources, activeSourceId, playlists, selectSource } = useSource();
     const navigate = useNavigate();
+    const artworkPane = useCollapsiblePane(showArtwork, { propertyName: 'height' });
 
     const handleSourceClick = (sourceId: string) => {
         selectSource(sourceId);
@@ -167,7 +170,17 @@ export function Sidebar({ width, showArtwork }: SidebarProps) {
                     )}
                 </section>
             </div>
-            {showArtwork && <NowPlayingArtwork />}
+            {artworkPane.mounted && (
+                <div
+                    className={`${styles.artworkPane} ${isResizing ? styles.noTransition : ''}`}
+                    style={{ height: artworkPane.expanded ? width : 0 }}
+                    aria-hidden={!artworkPane.expanded}
+                    inert={!artworkPane.expanded}
+                    onTransitionEnd={artworkPane.onTransitionEnd}
+                >
+                    <NowPlayingArtwork />
+                </div>
+            )}
         </aside>
     );
 }

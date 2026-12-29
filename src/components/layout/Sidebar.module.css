@@ -100,3 +100,20 @@
     color: var(--wt-sidebar-section-text);
     font-style: italic;
 }
+
+.artworkPane {
+    width: 100%;
+    flex-shrink: 0;
+    overflow: hidden;
+    transition: height var(--wt-pane-transition-duration) var(--wt-pane-transition-easing);
+}
+
+.noTransition {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .artworkPane {
+        transition: none;
+    }
+}

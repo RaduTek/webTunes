@@ -135,4 +135,8 @@
 
     /* Focus */
     --wt-focus-ring: 0 0 0 2px rgba(56, 117, 215, 0.45);
+
+    /* Motion */
+    --wt-pane-transition-duration: 220ms;
+    --wt-pane-transition-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
