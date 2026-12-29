@@ -1,0 +1,21 @@
+.panel {
+    min-width: 0;
+    margin: 0;
+    padding: 8px 18px 16px;
+    border: 1px solid var(--wt-panel-border);
+    border-radius: 6px;
+    background: var(--wt-panel-bg);
+}
+
+.title {
+    margin-left: -8px;
+    padding: 0 7px;
+    color: var(--wt-panel-title);
+    font-size: var(--wt-font-size-lg);
+    font-weight: 700;
+}
+
+/* A checkbox as the title takes on its lettering */
+.title label {
+    font-size: inherit;
+}

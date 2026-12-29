@@ -1,4 +1,5 @@
-import { useId, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { useTabKeys } from '@/hooks/useTabKeys';
 import styles from './TabView.module.css';
 
 export interface Tab {
@@ -13,21 +14,11 @@ export function TabView({ tabs, label }: { tabs: Tab[]; label: string }) {
     const prefix = useId();
     const selected = tabs.find((tab) => tab.id === selectedId) ?? tabs[0];
 
-    const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-        const index = tabs.indexOf(selected);
-        const next = {
-            ArrowLeft: (index - 1 + tabs.length) % tabs.length,
-            ArrowRight: (index + 1) % tabs.length,
-            Home: 0,
-            End: tabs.length - 1,
-        }[event.key];
-        if (next === undefined) {
-            return;
-        }
-        event.preventDefault();
-        setSelectedId(tabs[next].id);
-        event.currentTarget.querySelectorAll('button')[next].focus();
-    };
+    const handleKeyDown = useTabKeys(
+        tabs.map((tab) => tab.id),
+        selected.id,
+        setSelectedId,
+    );
 
     return (
         <div className={styles.tabView}>

@@ -4,11 +4,13 @@ import addGlyph from '@/assets/sidebar/add.svg';
 import albumsGlyph from '@/assets/sidebar/albums.svg';
 import artistsGlyph from '@/assets/sidebar/artists.svg';
 import genresGlyph from '@/assets/sidebar/genres.svg';
+import ipodGlyph from '@/assets/sidebar/ipod.svg';
 import musicGlyph from '@/assets/sidebar/music.svg';
 import playlistGlyph from '@/assets/sidebar/playlist.svg';
 import serverGlyph from '@/assets/sidebar/server.svg';
 import { SidebarIcon } from '@/components/icons/SidebarIcon';
 import { useCollapsiblePane } from '@/hooks/useCollapsiblePane';
+import { useDevice } from '@/state/DeviceContext';
 import { useSource } from '@/state/SourceContext';
 import { focusItem, getPageSize, navigateList } from '@/utils/listNavigation';
 import { NowPlayingArtwork } from './NowPlayingArtwork';
@@ -22,6 +24,7 @@ interface SidebarProps {
 
 export function Sidebar({ width, showArtwork, isResizing = false }: SidebarProps) {
     const { sources, activeSourceId, playlists, selectSource } = useSource();
+    const { device } = useDevice();
     const navigate = useNavigate();
     const artworkPane = useCollapsiblePane(showArtwork, { propertyName: 'height' });
 
@@ -142,6 +145,23 @@ export function Sidebar({ width, showArtwork, isResizing = false }: SidebarProps
                             >
                                 <SidebarIcon glyph={addGlyph} />
                                 <span className={styles.label}>Manage Sources...</span>
+                            </NavLink>
+                        </li>
+                    </ul>
+                </section>
+
+                <section className={styles.section}>
+                    <h2 className={styles.sectionHeader}>DEVICES</h2>
+                    <ul className={styles.navList}>
+                        <li>
+                            <NavLink
+                                to={`/devices/${encodeURIComponent(device.id)}`}
+                                className={({ isActive }) =>
+                                    `${styles.navItem} ${isActive ? styles.active : ''}`
+                                }
+                            >
+                                <SidebarIcon glyph={ipodGlyph} />
+                                <span className={styles.label}>{device.name}</span>
                             </NavLink>
                         </li>
                     </ul>

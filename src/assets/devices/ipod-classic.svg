@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+    <defs>
+        <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d2d2d2"/>
+            <stop offset=".08" stop-color="#e6e6e6"/>
+            <stop offset=".45" stop-color="#d6d5d5"/>
+            <stop offset="1" stop-color="#bbbaba"/>
+        </linearGradient>
+        <!-- The rounded sides: in shade on the left, catching the light on the right -->
+        <linearGradient id="sides" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#000" stop-opacity=".28"/>
+            <stop offset=".07" stop-color="#000" stop-opacity=".05"/>
+            <stop offset=".12" stop-color="#000" stop-opacity="0"/>
+            <stop offset=".9" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#fff" stop-opacity=".75"/>
+        </linearGradient>
+        <linearGradient id="foot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset=".94" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#fff" stop-opacity=".8"/>
+        </linearGradient>
+        <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#060606"/>
+            <stop offset="1" stop-color="#1a1a1a"/>
+        </linearGradient>
+        <linearGradient id="glare" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1b1b1b"/>
+            <stop offset="1" stop-color="#282828"/>
+        </linearGradient>
+        <linearGradient id="button" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c4c4c4"/>
+            <stop offset="1" stop-color="#f8f8f8"/>
+        </linearGradient>
+        <clipPath id="display"><rect x="33" y="9" width="62" height="47" rx="2"/></clipPath>
+    </defs>
+
+    <rect x="25" y="2" width="78" height="125.500" rx="8" fill-opacity=".13"/>
+    <rect x="26" y="2" width="76" height="124" rx="7.500" fill-opacity=".42"/>
+    <g>
+        <rect x="27" y="3" width="74" height="122" rx="6.500" fill="url(#metal)"/>
+        <rect x="27" y="3" width="74" height="122" rx="6.500" fill="url(#sides)"/>
+        <rect x="27" y="3" width="74" height="122" rx="6.500" fill="url(#foot)"/>
+    </g>
+
+    <g clip-path="url(#display)">
+        <path d="M33 9h62v47H33z" fill="url(#screen)"/>
+        <path d="M33 9h62v8.700C70 18.300 50 21.500 33 29z" fill="url(#glare)"/>
+    </g>
+
+    <circle cx="64" cy="90.500" r="22.500" fill="#fff" stroke="#000" stroke-opacity=".22"/>
+    <circle cx="64" cy="90.500" r="7.750" fill="url(#button)" stroke="#a6a6a6" stroke-width=".75"/>
+    <g fill="#a0a0a0">
+        <path d="M44.300 90.500l3-1.900v3.800zM47.300 90.500l3-1.900v3.800z"/>
+        <path d="M83.700 90.500l-3-1.900v3.800zM80.700 90.500l-3-1.900v3.800z"/>
+        <path d="M61 107.600l3 1.900-3 1.900zM64.800 107.600h.9v3.800h-.9zM66.500 107.600h.9v3.800h-.9z"/>
+    </g>
+    <!-- MENU, as strokes so that it needs no font -->
+    <path d="M59.500 74v-2.500l1 1.500 1-1.500V74M64.200 71.500h-1.400V74h1.400M62.800 72.750h1.200M65.300 74v-2.500l1.300 2.500v-2.500M67.700 71.500v1.700q0 .8.750.8t.75-.8v-1.700"
+        fill="none" stroke="#a0a0a0" stroke-width=".5" stroke-linejoin="round"/>
+</svg>

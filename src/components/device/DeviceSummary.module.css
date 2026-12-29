@@ -1,0 +1,36 @@
+.device {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.picture {
+    flex-shrink: 0;
+}
+
+.facts {
+    min-width: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 10px;
+    user-select: text;
+}
+
+.facts dt {
+    font-weight: 700;
+    text-align: right;
+}
+
+.facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.options {
+    padding-top: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+}

@@ -1,0 +1,39 @@
+.list {
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid var(--wt-panel-border);
+    background: var(--wt-content-bg);
+    contain: layout style;
+}
+
+.list:focus-visible {
+    outline: none;
+    box-shadow: var(--wt-focus-ring);
+}
+
+.row {
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    contain: strict;
+}
+
+.list:focus-visible .active {
+    background: var(--wt-row-hover-bg);
+}
+
+.look {
+    min-width: 0;
+    display: flex;
+    pointer-events: none;
+}
+
+.look > label {
+    min-width: 0;
+}
+
+.text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

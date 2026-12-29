@@ -1,0 +1,187 @@
+/*
+ * The capacity bar is centered in the whole bar: the total starts out as wide as the sync section
+ * opposite, and the space left over is shared equally between both sides.
+ */
+.bar {
+    --side-width: 144px;
+
+    height: 72px;
+    flex-shrink: 0;
+    display: flex;
+    container-type: inline-size;
+    contain: layout style;
+}
+
+.overview {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    background: var(--wt-device-bar-bg);
+    color: var(--wt-device-bar-text);
+    font-size: var(--wt-font-size-sm);
+    text-shadow: var(--wt-device-bar-text-shadow);
+}
+
+.total {
+    flex: 1 0 var(--side-width);
+    text-align: right;
+}
+
+.total strong {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--wt-font-size-lg);
+}
+
+.usage {
+    flex: 0 1 600px;
+    min-width: 0;
+    padding: 0 12px;
+    box-sizing: content-box;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.overview::after {
+    content: '';
+    flex: 1 0 0;
+}
+
+.sync {
+    width: var(--side-width);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* The seam: a dark line, then a light one */
+    border-left: 1px solid var(--wt-device-sync-edge-dark);
+    box-shadow: inset 1px 0 0 var(--wt-device-sync-edge-light);
+    background: var(--wt-device-sync-bg);
+}
+
+.sync > button {
+    min-width: 84px;
+}
+
+.status {
+    text-align: center;
+}
+
+.capacity {
+    position: relative;
+    height: 26px;
+    display: flex;
+    overflow: hidden;
+    border-radius: 4px;
+}
+
+.capacity::after,
+.cell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.capacity::after {
+    background: var(--wt-capacity-shading);
+    box-shadow:
+        inset 1px 0 1px rgba(0, 0, 0, 0.35),
+        inset -1px 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.segment {
+    flex-basis: 0;
+    /* So that even a sliver can be seen */
+    min-width: 3px;
+}
+
+.segment + .segment {
+    box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.25);
+}
+
+.legend {
+    display: flex;
+    justify-content: safe center;
+    gap: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.entry {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.cell {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    box-shadow: var(--wt-capacity-highlight);
+}
+
+.cell::after {
+    background: var(--wt-capacity-cell-shading);
+    box-shadow:
+        inset 1px 0 0 rgba(0, 0, 0, 0.25),
+        inset -1px 0 0 rgba(0, 0, 0, 0.25);
+}
+
+.audio {
+    background: var(--wt-capacity-audio);
+}
+
+.video {
+    background: var(--wt-capacity-video);
+}
+
+.photos {
+    background: var(--wt-capacity-photos);
+}
+
+.other {
+    background: var(--wt-capacity-other);
+}
+
+.free {
+    background: var(--wt-capacity-free);
+}
+
+/* Too narrow for one line each: the sizes go under the names */
+@container (max-width: 900px) {
+    .capacity {
+        height: 22px;
+    }
+
+    .legend {
+        gap: 8px;
+        font-size: var(--wt-font-size-xs);
+    }
+
+    .entry strong {
+        display: block;
+    }
+}
+
+@container (max-width: 640px) {
+    .total {
+        flex-basis: 100px;
+    }
+
+    .sync {
+        width: 100px;
+    }
+
+    .sync > button {
+        min-width: 76px;
+    }
+
+    .usage {
+        padding: 0 8px;
+    }
+}

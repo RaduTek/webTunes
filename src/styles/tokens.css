@@ -133,6 +133,74 @@
     --wt-tabs-border: #8e8e8e;
     --wt-tabs-selected-border: #3f6fae;
 
+    /* Tab bar: a strip like the table header, with the selected tab as a pill */
+    --wt-tabbar-height: 27px;
+    --wt-tabbar-text: #3b3f45;
+    --wt-tabbar-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    --wt-tabbar-pill-bg: linear-gradient(180deg, #7d8592 0%, #989fab 100%);
+    --wt-tabbar-pill-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.8);
+    --wt-tabbar-pill-text: #ffffff;
+    --wt-tabbar-pill-text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+
+    /* Group panels */
+    --wt-panel-bg: #ffffff;
+    --wt-panel-border: #b9bec6;
+    --wt-panel-title: #56606e;
+
+    /* Aqua radio buttons and pop-up menus */
+    --wt-aqua-border: #8a8a8a;
+    --wt-aqua-bg: linear-gradient(180deg, #ffffff 0%, #f6f6f6 48%, #e6e6e6 52%, #fbfbfb 100%);
+    --wt-aqua-on-border: #2d62b0;
+    --wt-aqua-on-bg: linear-gradient(180deg, #d6ebff 0%, #9cc9f7 48%, #6aaaf0 52%, #b5dcff 100%);
+    --wt-aqua-mark: #111111;
+
+    /* Device bar: sampled from iTunes 10.6.3 resources 3019 (capacity) and 3026 (sync) */
+    --wt-device-bar-bg: linear-gradient(
+        180deg,
+        #21252c 0,
+        #424a54 2px,
+        #707a8b 8px,
+        #7f8999 42%,
+        #8e98a8 100%
+    );
+    --wt-device-sync-bg: linear-gradient(
+        180deg,
+        #1e2022 0,
+        #50555c 2px,
+        #8f97a4 8px,
+        #97a0ab 42%,
+        #a6aeba 100%
+    );
+    --wt-device-sync-edge-dark: #5a626e;
+    --wt-device-sync-edge-light: #cdd1d6;
+    --wt-device-bar-text: #ffffff;
+    --wt-device-bar-text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45);
+
+    /* Capacity bar and its legend: sampled from resources 3020 and 3022 */
+    --wt-capacity-audio: #67a1d6;
+    --wt-capacity-video: #a266a6;
+    --wt-capacity-photos: #f9905d;
+    --wt-capacity-other: #ebd333;
+    --wt-capacity-free: linear-gradient(180deg, #646d7a 0%, #888f9e 100%);
+    --wt-capacity-shading: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.61) 0,
+        rgba(0, 0, 0, 0.33) 2px,
+        rgba(0, 0, 0, 0.06) 4px,
+        transparent 5px,
+        transparent calc(100% - 3px),
+        rgba(0, 0, 0, 0.22) 100%
+    );
+    --wt-capacity-cell-shading: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.48) 0,
+        rgba(0, 0, 0, 0.08) 2px,
+        transparent 3px,
+        transparent calc(100% - 2px),
+        rgba(0, 0, 0, 0.24) 100%
+    );
+    --wt-capacity-highlight: 0 1px 0 rgba(255, 255, 255, 0.5);
+
     /* Focus */
     --wt-focus-ring: 0 0 0 2px rgba(56, 117, 215, 0.45);
 
