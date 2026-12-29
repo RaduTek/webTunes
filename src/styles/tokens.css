@@ -134,7 +134,7 @@
     --wt-tabs-selected-border: #3f6fae;
 
     /* Tab bar: a strip like the table header, with the selected tab as a pill */
-    --wt-tabbar-height: 27px;
+    --wt-tabbar-height: var(--wt-table-row-height);
     --wt-tabbar-text: #3b3f45;
     --wt-tabbar-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
     --wt-tabbar-pill-bg: linear-gradient(180deg, #7d8592 0%, #989fab 100%);
